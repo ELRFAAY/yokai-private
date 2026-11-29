@@ -343,6 +343,23 @@ class SettingsRController : SettingsLegacyController() {
                 preferences.rMascot().changesIn(viewScope) { isEnabled = it }
             }
 
+            switchPreference {
+                bindTo(preferences.rReaderDrop())
+                title = "التنين المتدلّي في القارئ"
+                rIcon(R.drawable.ic_swap_vert_24dp)
+                summary = "بعد فترة قراءة بيتدلّى من حرف الشاشة فوق. اسحبه وسيبه فيقع على الأرض ويقوم يمشي. ولو سبته بيطلع تاني."
+            }
+
+            intListPreference(activity) {
+                bindTo(preferences.rReaderDropMinutes())
+                title = "التنين المتدلّي: أول ظهور بعد"
+                rIcon(R.drawable.ic_progress_clock_24dp)
+                entries = listOf("3 دقايق", "6 دقايق", "10 دقايق", "20 دقيقة")
+                entryValues = listOf(3, 6, 10, 20)
+                summary = "من وقت القراءة الفعلي، وبعدها كل 12 لـ 20 دقيقة قراءة."
+                preferences.rReaderDrop().changesIn(viewScope) { isEnabled = it }
+            }
+
             intListPreference(activity) {
                 bindTo(preferences.rDragonSize())
                 title = "حجم التنين الصغير"

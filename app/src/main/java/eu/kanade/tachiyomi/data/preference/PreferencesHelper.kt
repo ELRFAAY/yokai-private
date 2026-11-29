@@ -309,6 +309,12 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rDragonSeenLevel() = preferenceStore.getInt("r_dragon_seen_level", 0) // last level the evolution was shown for (0 = not set yet)
     fun rMascotTransform() = preferenceStore.getBoolean("r_mascot_transform", true)
 
+    /** Reader: the little dragon hangs from the top edge after a while; drag him and he falls (r_reader_drop). */
+    fun rReaderDrop() = preferenceStore.getBoolean("r_reader_drop", true)
+
+    /** Minutes of reading before he hangs there for the first time (then every 12-20 minutes). */
+    fun rReaderDropMinutes() = preferenceStore.getInt("r_reader_drop_minutes", 6)
+
     /** The little dragon walks by himself between a few safe spots (edges and the free middle), never over the bars. */
     fun rMascotWander() = preferenceStore.getBoolean("r_mascot_wander", true)
 

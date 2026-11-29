@@ -199,6 +199,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
     /** R: the cobra overlay (see [RReaderCobraView]). */
     private var rCobra: RReaderCobraView? = null
+
+    /** R: the little dragon that hangs from the top edge and falls when dragged (see [RReaderDropDragon]). */
+    private var rDrop: RReaderDropDragon? = null
         private set
 
     /**
@@ -363,6 +366,30 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         } catch (e: Throwable) {
             android.util.Log.e("YokaiR", "reader cobra failed to start, continuing without it", e)
             rCobra = null
+        }
+
+        // R: the hanging dragon (decoration only, same safety net)
+        try {
+            rDrop = RReaderDropDragon(
+                this,
+                enabled = {
+                    preferences.rReaderDrop().get() && !preferences.rDragonsOff().get() && !preferences.rHammerMode().get()
+                },
+                canShow = { !menuVisible && viewer != null && !isFinishing && !isDestroyed },
+                sizeDp = { preferences.rDragonSize().get() },
+                afterMinutes = { preferences.rReaderDropMinutes().get() },
+            ).also { view ->
+                binding.root.addView(
+                    view,
+                    CoordinatorLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    ),
+                )
+            }
+        } catch (e: Throwable) {
+            android.util.Log.e("YokaiR", "hanging dragon failed to start, continuing without it", e)
+            rDrop = null
         }
 
         val a = obtainStyledAttributes(intArrayOf(AR.attr.windowLightStatusBar))
@@ -2011,6 +2038,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         rClockJob?.cancel()
         (viewer as? WebtoonViewer)?.stopAutoScroll()
         rCobra?.onActivityPause()
+        rDrop?.onActivityPause()
         viewModel.flushReadTimer()
         super.onPause()
     }
@@ -2038,6 +2066,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         rScheduleAutoHide()
         viewModel.restartReadTimer()
         rCobra?.onActivityResume()
+        rDrop?.onActivityResume()
     }
 
     fun reloadChapters(doublePages: Boolean, force: Boolean = false) {
