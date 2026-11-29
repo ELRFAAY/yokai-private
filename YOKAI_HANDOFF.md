@@ -1,5 +1,7 @@
 # Yokai (private fork) — Handoff (SHORT, current state)
 
+> **BRANCH (owner decision 29 Nov): ALL accounts work ONLY on branch `r-00-5313`** (made from `fix/stats-and-name-clean` @ `f71163c`, which is frozen: do not push there any more). Before every push: `git fetch` + `git rebase origin/r-00-5313`, then `git push origin HEAD:r-00-5313` and verify with `git ls-remote --heads origin r-00-5313`. Build: `gh workflow run build_r.yml --ref r-00-5313` (only when the owner says "بيلد"). Where older entries say `fix/stats-and-name-clean`, read `r-00-5313`.
+
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
 Last updated: 2026-11-23 (see NEWEST-82).
 
