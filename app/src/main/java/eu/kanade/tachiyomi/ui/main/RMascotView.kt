@@ -1250,11 +1250,23 @@ class RMascotView(context: Context) : View(context) {
         }
         if (tfBmp == null && blanketT > 0f) {
             // in bed: lie down -> blanket up -> asleep (the picture already has its zzz); waking shows the blanket picture
-            tfBmp = when {
-                !asleep -> bedCover
-                blanketT < 0.35f -> bedLie
-                blanketT < 0.8f -> bedCover
-                else -> bedSleep
+            if (prefs.rBedCap().get()) {
+                // R (step 5): the bed with the night cap (S07 sheet): lies down (0) -> blanket up (1) -> asleep: a slow loop that breathes / snores
+                val idx = when {
+                    !asleep -> 1
+                    blanketT < 0.35f -> 0
+                    blanketT < 0.8f -> 1
+                    else -> BED_CAP_LOOP[((SystemClock.uptimeMillis() / 1500L) % BED_CAP_LOOP.size).toInt()]
+                }
+                tfBmp = tfBitmap(BED_CAP[idx])
+                if (asleep) postInvalidateOnAnimation()
+            } else {
+                tfBmp = when {
+                    !asleep -> bedCover
+                    blanketT < 0.35f -> bedLie
+                    blanketT < 0.8f -> bedCover
+                    else -> bedSleep
+                }
             }
         }
         // R: the look the owner put on the dragon (costume or stage picture) replaces every normal frame
@@ -1475,6 +1487,9 @@ class RMascotView(context: Context) : View(context) {
             intArrayOf(R.drawable.r_sf_4, R.drawable.r_sf_5, R.drawable.r_sf_6, R.drawable.r_sf_7),
             intArrayOf(R.drawable.r_sf_8, R.drawable.r_sf_9, R.drawable.r_sf_10, R.drawable.r_sf_11),
         )
+        // bed with the night cap (sheet S07 of 2026-11-29, files r_bedcap_0..5): 0 lies, 1 hands on the quilt, 2 / 3 / 5 asleep, 4 snores
+        val BED_CAP = intArrayOf(R.drawable.r_bedcap_0, R.drawable.r_bedcap_1, R.drawable.r_bedcap_2, R.drawable.r_bedcap_3, R.drawable.r_bedcap_4, R.drawable.r_bedcap_5)
+        val BED_CAP_LOOP = intArrayOf(2, 3, 3, 4, 3, 5)
         val SG_TALK = intArrayOf(R.drawable.r_sg3_0, R.drawable.r_sg3_2, R.drawable.r_sg3_1)
 
         // sentences are the owner's drafts, not approved yet

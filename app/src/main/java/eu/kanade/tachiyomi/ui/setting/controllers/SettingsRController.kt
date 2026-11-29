@@ -453,6 +453,13 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rBedCap())
+                title = "التنين الصغير: السرير بطاقية النوم"
+                rIcon(R.drawable.ic_r_home)
+                summary = "لما التنين ينام في الشاشة الرئيسية (بعد دقيقة من غير لمس): ينام في سرير ببطانية مخططة وبطاقية النوم ويتنفس. عند الإيقاف: السرير القديم."
+            }
+
+            switchPreference {
                 bindTo(preferences.rChapterSleep())
                 title = "التنين بين الشباتر: النعاس"
                 rIcon(R.drawable.ic_r_home)
