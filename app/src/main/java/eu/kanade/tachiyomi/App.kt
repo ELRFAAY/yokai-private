@@ -56,6 +56,7 @@ import eu.kanade.tachiyomi.ui.library.LibraryPresenter
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.source.SourcePresenter
+import eu.kanade.tachiyomi.util.RSyncStore
 import eu.kanade.tachiyomi.util.manga.MangaCoverMetadata
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.GLUtil
@@ -99,6 +100,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
     @SuppressLint("LaunchActivityFromNotification")
     override fun onCreate() {
         super<Application>.onCreate()
+        try { RSyncStore.start(this) } catch (e: Exception) { android.util.Log.e("YokaiR", "RSyncStore failed to start", e) } // R: stamp every r_* change (Google sync, step 1)
 
         // TLS 1.3 support for Android 10 and below
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
