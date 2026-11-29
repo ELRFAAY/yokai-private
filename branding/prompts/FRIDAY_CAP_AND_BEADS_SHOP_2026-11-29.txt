@@ -1,0 +1,10 @@
+SHOP: TWO NEW COBRA ACCESSORIES (2026-11-29): white prayer cap (taqiyah) + prayer beads (misbaha)
+REF to attach: REF_cobra_accessory_style.jpg (4 existing cobra accessory pictures = the exact style, size and framing to copy) and R05_SG3_friday_faces_no_beads.jpg (same cobra, shows the white cap).
+
+PROMPT:
+Two shop pictures of the SAME small green cobra mascot as in the attached references, in the SAME style, framing and size as the first reference (cobra head and upper body, front view, centred, flat 2D sticker icon, thick clean dark outline, soft cel shading, bright saturated colours, flat light-grey background, no text, no watermark, no shadows). A 2 x 1 grid, two equal square cells, wide gap between them, the cobra IDENTICAL in both cells (same head, hood, eyes, smile, size and position), only the accessory changes:
+1. a white knitted prayer cap (taqiyah) sitting on top of the head, small, with a subtle knit pattern and a thin grey edge, exactly like the white cap in the second reference; the hood and eyes stay fully visible.
+2. a string of wooden prayer beads (misbaha, about 33 beads, brown wood with a longer tassel) hanging around the neck like a necklace, tassel hanging in front of the chest; nothing on the head.
+Rules: the accessory must not hide the eyes or mouth; no extra hands or limbs; no galabiya, no rug, nothing else; high resolution.
+
+How the app will use it (for me, next account): cut both cells like the other `r_cobra_acc_*` pictures -> `r_cobra_acc_cap.webp`, `r_cobra_acc_beads.webp`; two new COBRA items in `RShop` ("طاقية الجمعة", "سبحة") that use the same equip logic as the other cobra accessories.
