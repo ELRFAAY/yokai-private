@@ -340,7 +340,22 @@ private fun ReadTimeCard(readMillis: () -> Long) {
     ) {
         val floatOn = remember { runCatching { Injekt.get<PreferencesHelper>().let { it.rDragonFloat().get() && !it.rDragonsOff().get() } }.getOrDefault(true) }
         val sleepOn = remember { runCatching { Injekt.get<PreferencesHelper>().let { it.rChapterSleep().get() && !it.rDragonsOff().get() } }.getOrDefault(false) }
-        if (sleepOn) {
+        // R (step 7): a chapter read in < 30 s = the small dragon laughs at you ("كيكيكي"): two laugh stickers swapping
+        val quick = remember { millis < 30_000L && eu.kanade.tachiyomi.util.RReactions.enabled() }
+        if (quick) {
+            var frame by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(450)
+                    frame = !frame
+                }
+            }
+            Image(
+                painter = painterResource(if (frame) R.drawable.r_re_hysteric else R.drawable.r_re_kiki),
+                contentDescription = null,
+                modifier = Modifier.size(84.dp),
+            )
+        } else if (sleepOn) {
             // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen
             AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64 } })
         } else if (floatOn) {

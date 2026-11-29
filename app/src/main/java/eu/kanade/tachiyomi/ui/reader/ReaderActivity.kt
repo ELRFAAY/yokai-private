@@ -589,6 +589,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      * Called when the activity is destroyed. Cleans up the viewer, configuration and any view.
      */
     override fun onDestroy() {
+        if (isFinishing) eu.kanade.tachiyomi.util.RReactions.queue("bye")
         super.onDestroy()
         eu.kanade.tachiyomi.util.RXp.onGain = null
         rXpCounter?.release()

@@ -1746,6 +1746,8 @@ class MangaDetailsController :
             showCategoriesSheet()
         } else if (!manga.favorite) {
             toggleMangaFavorite()
+            // R reactions (step 7): a heart when a manga is added to the library
+            activity?.let { eu.kanade.tachiyomi.util.RReactions.pop(it, "heart") }
         } else {
             val categories = presenter.getCategories()
             val favButton = getHeader()?.binding?.favoriteButton ?: return

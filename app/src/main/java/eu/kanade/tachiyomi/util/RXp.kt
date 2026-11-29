@@ -83,6 +83,10 @@ object RXp {
             prefs.rComboShields().set(prefs.rComboShields().get() - 1)
             keep = true
         }
+        val oldCount = sp.getInt("count", 0)
+        val levelBefore = runCatching { RDragonLevel.info(RDragonLevel.totalXp(prefs)).level }.getOrDefault(0)
+        // R reactions: a combo of 3+ chapters that just broke makes the small dragon angry (shown when the main screen is back)
+        if (!keep && last > 0L && oldCount >= 3) RReactions.queue("angry")
         val count = (if (keep) sp.getInt("count", 0) else 0) + 1
         val mult = multiplier(count)
         // R shop: x2 XP booster while it is active
@@ -94,6 +98,8 @@ object RXp {
         lastGain = gain
         lastMultiplier = mult
         lastCombo = count
+        // R reactions: cheering when this chapter raised the level
+        if (levelBefore > 0 && runCatching { RDragonLevel.info(RDragonLevel.totalXp(prefs)).level }.getOrDefault(0) > levelBefore) RReactions.queue("cheer")
         onGain?.let { cb ->
             val total = RDragonLevel.totalXp(prefs)
             android.os.Handler(android.os.Looper.getMainLooper()).post { cb(gain, total) }

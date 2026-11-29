@@ -413,6 +413,14 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rReactions())
+                title = "التنين الصغير: ردود الأفعال (استيكرز)"
+                rIcon(R.drawable.ic_r_hotel)
+                summary = "كيكيكي لو خلصت الفصل في أقل من 30 ثانية، وقلب لما تضيف مانجا، وغضب لما الكومبو يتكسر، وتشجيع لما المستوى يطلع، " +
+                    "وقهوة الصبح مرة في اليوم، وباي لما تخرج من القارئ. عند الإيقاف: ما تظهرش."
+            }
+
+            switchPreference {
                 bindTo(preferences.rRankCard())
                 title = "بطاقة الرتبة في القائمة"
                 rIcon(R.drawable.ic_r_hotel)

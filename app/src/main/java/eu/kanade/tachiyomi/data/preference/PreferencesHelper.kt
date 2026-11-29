@@ -351,6 +351,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rDragonXpBonus() = preferenceStore.getInt("r_dragon_xp_bonus", 0)
     fun rXpCounter() = preferenceStore.getBoolean("r_xp_counter", true)
     fun rHammerMode() = preferenceStore.getBoolean("r_hammer_mode", false)
+    fun rReactions() = preferenceStore.getBoolean("r_reactions", true) // step 7: the small dragon's reaction stickers
+    fun rCoffeeDay() = preferenceStore.getInt("r_coffee_day", 0) // last day (year*1000+dayOfYear) the morning coffee sticker showed
     fun rRankCard() = preferenceStore.getBoolean("r_rank_card", true) // compact green rank card on top of the overflow menu
     fun rDragonOutfit() = preferenceStore.getString("r_dragon_outfit", "") // costume name (r_avc_<name>) used as the rank-card avatar, "" = stage portrait
     fun rDragonFloat() = preferenceStore.getBoolean("r_dragon_float", true)
