@@ -2322,10 +2322,21 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     R.drawable.ic_photo_24dp,
                     MR.strings.set_as_cover,
                 ),
-            )
+            ) + (
+                // R: this page as a banner of the profile (switch in Settings > R)
+                if (preferences.rPageToBanner().get()) {
+                    listOf(MaterialMenuSheet.MenuSheetItem(10, R.drawable.ic_photo_24dp, text = "إضافة كبانر للبروفايل"))
+                } else {
+                    emptyList()
+                }
+                )
         }
         MaterialMenuSheet(this, items) { _, item ->
             when (item) {
+                10 -> {
+                    val ok = viewModel.addPageAsBanner(page)
+                    toast(if (ok) "اتضافت كبانر في البروفايل" else "مقدرتش أضيف الصفحة")
+                }
                 0 -> shareImage(page)
                 1 -> saveImage(page)
                 2 -> showSetCoverPrompt(page)

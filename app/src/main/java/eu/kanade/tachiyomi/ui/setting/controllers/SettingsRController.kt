@@ -312,6 +312,13 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rPageToBanner())
+                title = "إضافة صفحة القارئ كبانر"
+                rIcon(R.drawable.ic_r_home)
+                summary = "في قائمة الصفحة (ضغطة طويلة) يظهر خيار \"إضافة كبانر للبروفايل\" ويضيف الصفحة لصور الغلاف."
+            }
+
+            switchPreference {
                 bindTo(preferences.rMascotEvolve())
                 title = "تحوّل البيضة عند الترقية"
                 rIcon(R.drawable.ic_r_swap)

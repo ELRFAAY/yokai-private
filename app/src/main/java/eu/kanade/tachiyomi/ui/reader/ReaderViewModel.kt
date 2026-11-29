@@ -920,6 +920,24 @@ class ReaderViewModel(
         return destFile
     }
 
+    /** R: copies the page picture into the profile banners (`filesDir/r_profile`). Returns true when it was added. */
+    fun addPageAsBanner(page: ReaderPage): Boolean {
+        if (page.status !is Page.State.Ready) return false
+        return try {
+            val context = Injekt.get<Application>()
+            val stream = page.stream ?: return false
+            val ext = stream().use { ImageUtil.findImageType(it)?.extension } ?: return false
+            val dir = java.io.File(context.filesDir, "r_profile").apply { mkdirs() }
+            val file = java.io.File(dir, "banner_page_${System.currentTimeMillis()}.$ext")
+            stream().use { input -> file.outputStream().use { input.copyTo(it) } }
+            val old = preferences.rProfileBanners().get().split('\n').filter { it.isNotBlank() }
+            preferences.rProfileBanners().set((old + file.absolutePath).joinToString("\n"))
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /**
      * Saves the image of this [page] on the pictures directory and notifies the UI of the result.
      * There's also a notification to allow sharing the image somewhere else or deleting it.

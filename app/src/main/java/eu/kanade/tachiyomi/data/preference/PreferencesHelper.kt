@@ -389,6 +389,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rStatsProfile() = preferenceStore.getBoolean("r_stats_profile", true)
     fun rProfileName() = preferenceStore.getString("r_profile_name", "")
     fun rProfileAvatar() = preferenceStore.getString("r_profile_avatar", "")
+    fun rPageToBanner() = preferenceStore.getBoolean("r_page_to_banner", true) // reader page menu: "add as profile banner"
     fun rProfileBanners() = preferenceStore.getString("r_profile_banners", "") // paths, one per line
     fun rProfileInterval() = preferenceStore.getInt("r_profile_interval", 5)
 
