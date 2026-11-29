@@ -453,6 +453,13 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rChapterSleep())
+                title = "التنين بين الشباتر: النعاس"
+                rIcon(R.drawable.ic_r_home)
+                summary = "لو فضلت على شاشة بين الشباتر: يبدأ بطاقية النوم وهو تعبان، وبعد ١٠ ثواني يجيب كوباية شاي ويشربها، وبعد دقيقة يغطّي نفسه بالبطانية وينام. عند الإيقاف: التنين العادي."
+            }
+
+            switchPreference {
                 bindTo(preferences.rMascotGreet())
                 title = "التنين الصغير: تحية عند فتح صفحة مانجا"
                 rIcon(R.drawable.ic_r_home)

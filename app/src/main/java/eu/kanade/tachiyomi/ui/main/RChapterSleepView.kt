@@ -1,0 +1,124 @@
+package eu.kanade.tachiyomi.ui.main
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.SystemClock
+import android.view.View
+import eu.kanade.tachiyomi.R
+import kotlin.math.sin
+
+/**
+ * R (step 4): the little dragon on the chapter-transition card gets sleepy while the owner stays on that screen, no bed:
+ *  0 - 10 s     night cap, tired (yawns, rubs an eye)               SD frames  r_sd_*
+ *  10 - 60 s    "gets a tea": fades out, comes back holding a glass, drinks, waves   SE frames  r_se_*
+ *  from 60 s    drags a blanket over himself and goes to sleep, with floating z      r_cs_b0..b4 (S04), r_cs_s4 (S02), z drawn here
+ * Every frame of every sheet already has the same scale (the standard dragon's hood width) and sits on the floor line of a 384 px canvas,
+ * so it is drawn like a costume: k = box height / 384, bottom of the bitmap on the bottom of the view.
+ * Nothing walks (the owner does not want the walking frames). Switch: Settings > R "التنين بين الشباتر: النعاس" (pref r_chapter_sleep).
+ */
+class RChapterSleepView(context: Context) : View(context) {
+
+    /** height of the 384 px canvas in dp */
+    var sizeDp = 64
+
+    private val density = resources.displayMetrics.density
+    private val t0 = SystemClock.uptimeMillis()
+    private val cache = HashMap<Int, Bitmap?>()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val zPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt()
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val dest = RectF()
+
+    private fun bmp(id: Int): Bitmap? = cache.getOrPut(id) { runCatching { BitmapFactory.decodeResource(resources, id) }.getOrNull() }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        setMeasuredDimension((sizeDp * 1.35f * density).toInt(), (sizeDp * 1.15f * density).toInt())
+    }
+
+    /** frame (resource id) and the alpha it is drawn with, for [t] ms after the screen appeared */
+    private fun frame(t: Long): Pair<Int, Float> {
+        if (t < CAP_END) {
+            return CAP_LOOP[((t / 900L) % CAP_LOOP.size).toInt()] to 1f
+        }
+        if (t < TEA_END) {
+            val u = t - CAP_END
+            // fade out, then he is "away" for a moment, then he is back with the glass
+            val tea = when {
+                u < 2500L -> R.drawable.r_se_3 // smiles, hands down: "I'll get a tea"
+                u < 4500L -> R.drawable.r_se_4 // back holding the glass
+                u < 4500L + 11200L -> TEA_DRINK[(((u - 4500L) / 1400L) % TEA_DRINK.size).toInt()]
+                u < 4500L + 11200L + 2400L -> R.drawable.r_se_7 // waves with the glass
+                else -> R.drawable.r_se_6
+            }
+            val alpha = when {
+                u < 300L -> 1f - u / 300f
+                u in 2200L..2500L -> 1f - (u - 2200L) / 300f
+                u in 2500L..3300L -> 0f
+                u in 3300L..3700L -> (u - 3300L) / 400f
+                else -> 1f
+            }
+            return (if (u in 2500L..3300L) R.drawable.r_se_4 else tea) to alpha.coerceIn(0f, 1f)
+        }
+        val u = t - TEA_END
+        val id = when {
+            u < 2200L -> R.drawable.r_cs_b0
+            u < 4400L -> R.drawable.r_cs_b1
+            u < 6600L -> R.drawable.r_cs_b2
+            u < 9200L -> R.drawable.r_cs_b3
+            u < 11700L -> R.drawable.r_cs_b4
+            else -> R.drawable.r_cs_s4
+        }
+        return id to 1f
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val t = SystemClock.uptimeMillis() - t0
+        val (id, alpha) = frame(t)
+        val b = bmp(id)
+        val k = sizeDp * density / 384f
+        if (b != null) {
+            val w = b.width * k
+            val h = b.height * k
+            var breathe = 1f
+            if (id == R.drawable.r_cs_s4) breathe = 1f + 0.025f * sin((t - TEA_END) / 650.0).toFloat() // sleeping: slow breathing
+            dest.set((width - w) / 2f, height - h * breathe, (width + w) / 2f, height.toFloat())
+            paint.alpha = (alpha * 255).toInt()
+            canvas.drawBitmap(b, null, dest, paint)
+        }
+        if (id == R.drawable.r_cs_s4) drawZ(canvas, t - TEA_END)
+        postInvalidateOnAnimation()
+    }
+
+    /** three "z" rising from his head one after the other, fading out */
+    private fun drawZ(canvas: Canvas, sleepT: Long) {
+        for (i in 0 until 3) {
+            val p = (((sleepT / 1900f) + i / 3f) % 1f)
+            zPaint.alpha = (255 * (1f - p) * (if (p < 0.15f) p / 0.15f else 1f)).toInt().coerceIn(0, 255)
+            zPaint.textSize = (9f + 7f * p + i * 2f) * density
+            val x = width * 0.72f + p * 8f * density
+            val y = height * 0.38f - p * height * 0.34f
+            canvas.drawText(if (i % 2 == 0) "z" else "Z", x, y, zPaint)
+        }
+    }
+
+    private companion object {
+        const val CAP_END = 10_000L
+        const val TEA_END = 60_000L
+
+        // night cap frames of the SD sheet: sleepy, yawn, yawn with a hand, tear, rubs an eye, eyes closed
+        val CAP_LOOP = intArrayOf(
+            R.drawable.r_sd_0, R.drawable.r_sd_0, R.drawable.r_sd_1, R.drawable.r_sd_2, R.drawable.r_sd_2,
+            R.drawable.r_sd_3, R.drawable.r_sd_4, R.drawable.r_sd_0, R.drawable.r_sd_5, R.drawable.r_sd_0,
+        )
+
+        // SE tea frames: 4 holds the glass, 5 drinks, 6 holds the glass smiling
+        val TEA_DRINK = intArrayOf(R.drawable.r_se_5, R.drawable.r_se_6, R.drawable.r_se_5, R.drawable.r_se_6, R.drawable.r_se_5, R.drawable.r_se_6, R.drawable.r_se_5, R.drawable.r_se_6)
+    }
+}

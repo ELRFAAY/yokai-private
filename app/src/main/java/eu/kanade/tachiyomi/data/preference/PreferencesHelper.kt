@@ -333,6 +333,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rMascotSleep() = preferenceStore.getBoolean("r_mascot_sleep", true)
 
     // R: the little dragon's clips from the 2026-11-23 sheets (each has its own switch in Settings > R)
+    fun rChapterSleep() = preferenceStore.getBoolean("r_chapter_sleep", true) // little dragon on the chapter-transition card: night cap, tea, blanket, sleep (RChapterSleepView)
     fun rMascotGreet() = preferenceStore.getBoolean("r_mascot_greet", true) // SA: waves when a manga page opens
     fun rMascotNight() = preferenceStore.getBoolean("r_mascot_night", true) // SD: yawns in a sleep cap between 00:00 and 04:59
     fun rMascotGoalSpin() = preferenceStore.getBoolean("r_mascot_goal_spin", true) // SC + SC2: spins when the weekly goal is passed

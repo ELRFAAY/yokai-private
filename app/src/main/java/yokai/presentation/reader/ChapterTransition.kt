@@ -339,7 +339,11 @@ private fun ReadTimeCard(readMillis: () -> Long) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val floatOn = remember { runCatching { Injekt.get<PreferencesHelper>().let { it.rDragonFloat().get() && !it.rDragonsOff().get() } }.getOrDefault(true) }
-        if (floatOn) {
+        val sleepOn = remember { runCatching { Injekt.get<PreferencesHelper>().let { it.rChapterSleep().get() && !it.rDragonsOff().get() } }.getOrDefault(false) }
+        if (sleepOn) {
+            // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen
+            AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64 } })
+        } else if (floatOn) {
             // text is after the dragon in the row: it points toward it (right in LTR, left in RTL)
             val textOnRight = LocalLayoutDirection.current == LayoutDirection.Ltr
             AndroidView(
