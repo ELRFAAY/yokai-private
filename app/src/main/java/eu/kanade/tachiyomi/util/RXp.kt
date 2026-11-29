@@ -64,10 +64,8 @@ object RXp {
     }
 
     /** Doubles with every chapter of the session: 1st x1 (10 XP), 2nd x2 (20), 3rd x4 (40), 4th x8 (80)... capped at x1024. */
-    /** Chapters in a row that make the small dragon cheer: 10, 20, 30, then rarer (50, 75, 100, 150, 200, 300, 500, 750, 1000, then every 500). */
-    private val CHEER_AT = intArrayOf(10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000)
-
-    fun isCheerCount(count: Int): Boolean = count in CHEER_AT || (count > 1000 && count % 500 == 0)
+    /** The small dragon cheers every 10 chapters in a row (10, 20, 30 ...). */
+    fun isCheerCount(count: Int): Boolean = count > 0 && count % 10 == 0
 
     fun multiplier(count: Int): Float = (1L shl (count - 1).coerceIn(0, MAX_DOUBLINGS)).toFloat()
 
