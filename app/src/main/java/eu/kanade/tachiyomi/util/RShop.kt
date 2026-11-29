@@ -39,6 +39,8 @@ object RShop {
         Item("cobra_jester", Group.COBRA, "قبعة المهرج", "قبعة مهرج ملونة بجراس.", 12, pic = "r_cobra_acc_jester"),
         Item("cobra_vr", Group.COBRA, "نضارة VR", "نضارة واقع افتراضي.", 15, pic = "r_cobra_acc_vr"),
         Item("cobra_bowtie", Group.COBRA, "ببيونة صفرا", "ببيونة صفرا على الرقبة.", 8, pic = "r_cobra_acc_bowtie"),
+        Item("cobra_cap", Group.COBRA, "طاقية بيضا", "طاقية صلاة بيضا على راس الكوبرا.", 8, pic = "r_cobra_acc_cap"),
+        Item("cobra_beads", Group.COBRA, "سبحة", "سبحة خشب حوالين رقبة الكوبرا.", 8, pic = "r_cobra_acc_beads"),
         Item("title_night", Group.TITLE, "قارئ الليل", "لقب يظهر تحت المستوى.", 6),
         Item("title_hunter", Group.TITLE, "صائد الشباتر", "لقب يظهر تحت المستوى.", 6),
         Item("title_legend", Group.TITLE, "تنين الأسطورة", "لقب يظهر تحت المستوى.", 6),
