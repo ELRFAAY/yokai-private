@@ -1,0 +1,9 @@
+FRIDAY OUTFIT (no prayer beads) - MOTION FRAMES PROMPT (2026-11-29)
+Attach as REF: R05_SG3_friday_faces_no_beads.jpg (the 12 faces, white galabiya + white cap + folded prayer rug on the shoulder, NO beads).
+
+PROMPT:
+Animation frame sheet of the SAME small green cobra mascot in the attached reference, wearing exactly the same Friday outfit: white galabiya with buttons, white knitted cap (taqiyah) on the head, a folded dark-red prayer rug on the left shoulder, NO prayer beads, nothing in the hands. Same flat 2D sticker style, thick clean dark outline, same SHORT wide body and same proportions in every frame, plain white background, no text, no shadows. A 4 columns x 3 rows grid of equal cells, every frame centred, the body base on the same line in all cells, SAME size in all cells so the frames can be played as an animation:
+Row 1 - IDLE BREATHING (4 frames, loop): calm smile; chest and shoulders rise slightly (frame 2, 3), then settle (frame 4). Hands rest at the sides.
+Row 2 - WAVE HELLO (4 frames, loop): right hand lifts, waves left, waves right, comes back. Happy mouth.
+Row 3 - BLESSING / BOW (4 frames): small respectful nod forward, hand on the chest, smile, back to standing.
+Rules: the outfit must not change between frames (same cap, same rug, same buttons), no extra limbs, the cap stays on the head, eyes are open except in the nod frames.
