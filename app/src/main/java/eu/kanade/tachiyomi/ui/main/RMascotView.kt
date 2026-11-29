@@ -353,9 +353,12 @@ class RMascotView(context: Context) : View(context) {
         welcomeGapMs = -1L
         prefs.rLastOpenMs().set(System.currentTimeMillis())
         if (state != State.IDLE || tfStart != 0L) return
-        enterStart = now
+        // R: the dragon does not drop in / fall when the app opens (owner 29 Nov): he is simply there, waves and talks.
+        // The old drop-in only runs with the "السقطة والنزول في الشاشة الرئيسية" switch.
+        val drop = prefs.rMascotHomeFall().get()
+        if (drop) enterStart = now
         waveUntil = now + 2400L
-        if (prefs.rWelcomeE2().get()) {
+        if (drop && prefs.rWelcomeE2().get()) {
             e2Start = now
             e2LandAt = 0L
         }
@@ -600,7 +603,7 @@ class RMascotView(context: Context) : View(context) {
     private fun fallGag(now: Long, dt: Float) {
         if (fallPhase == 0) {
             if (nextFallAt == 0L) nextFallAt = now + 60_000L + (Math.random() * 60_000L).toLong()
-            if (!prefs.rMascotFall().get() || !isShown || state != State.IDLE || asleep || tfStart != 0L || enterStart != 0L) return
+            if (!prefs.rMascotHomeFall().get() || !prefs.rMascotFall().get() || !isShown || state != State.IDLE || asleep || tfStart != 0L || enterStart != 0L) return
             if (now < nextFallAt || now - lastActiveAt < 20_000L) return
             // start at the top, right where it lives, then drop
             x = homeX()

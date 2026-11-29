@@ -476,6 +476,15 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rMascotHomeFall())
+                title = "التنين الصغير: النزول والسقطة في الشاشة الرئيسية"
+                rIcon(R.drawable.ic_r_hotel)
+                summary = "عند الإيقاف (الافتراضي): التنين يظهر ثابت لما تفتح التطبيق وما يقعش لوحده. " +
+                    "عند التشغيل: ينزل عند الفتح ويقع من وقت لآخر (يحتاجوا سويتشات الترحيب والسقطة شغالين)."
+                preferences.rMascot().changesIn(viewScope) { isEnabled = it }
+            }
+
+            switchPreference {
                 bindTo(preferences.rMascotWelcome())
                 title = "التنين الصغير: الترحيب عند فتح التطبيق"
                 rIcon(R.drawable.ic_r_home)
