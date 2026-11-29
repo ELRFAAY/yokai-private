@@ -342,7 +342,22 @@ private fun ReadTimeCard(readMillis: () -> Long) {
         val sleepOn = remember { runCatching { Injekt.get<PreferencesHelper>().let { it.rChapterSleep().get() && !it.rDragonsOff().get() } }.getOrDefault(false) }
         // R (step 7): a chapter read in < 30 s = the small dragon laughs at you ("كيكيكي"): two laugh stickers swapping
         val quick = remember { millis < 30_000L && eu.kanade.tachiyomi.util.RReactions.enabled() }
-        if (quick) {
+        // R (step 7): N chapters in a row (10, 20, 30, 50, 75 ... rarer and rarer) = the small dragon cheers you on instead
+        val cheer = remember { eu.kanade.tachiyomi.util.RReactions.enabled() && eu.kanade.tachiyomi.util.RXp.isCheerCount(eu.kanade.tachiyomi.util.RXp.lastCombo) }
+        if (cheer) {
+            var frame by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(450)
+                    frame = !frame
+                }
+            }
+            Image(
+                painter = painterResource(if (frame) R.drawable.r_re_party else R.drawable.r_re_cheer),
+                contentDescription = null,
+                modifier = Modifier.size(84.dp),
+            )
+        } else if (quick) {
             var frame by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 while (true) {
@@ -385,6 +400,13 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             // R: the XP this chapter gave and the combo multiplier of the session
+            if (cheer) {
+                Text(
+                    text = "${eu.kanade.tachiyomi.util.RXp.lastCombo} فصل ورا بعض! كمّل يا بطل",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = androidx.compose.ui.graphics.Color(0xFFFFC107),
+                )
+            }
             val gain = eu.kanade.tachiyomi.util.RXp.lastGain
             if (gain > 0) {
                 val mult = eu.kanade.tachiyomi.util.RXp.lastMultiplier
