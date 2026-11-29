@@ -507,6 +507,14 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rFridayFrames())
+                title = "التنين الصغير: لبس الجمعة الجديد (بدون سبحة)"
+                rIcon(R.drawable.ic_r_home)
+                summary = "الجلابية والطاقية وسجادة الصلاة على كتفه، بحركة: بيتنفس، ويلوّح وهو بيتكلم، وينحني لما يقول دعاء الجمعة. عند الإيقاف: لبس الجمعة القديم."
+                preferences.rMascotFriday().changesIn(viewScope) { isEnabled = it }
+            }
+
+            switchPreference {
                 bindTo(preferences.rMascotFriday())
                 title = "التنين الصغير: لبس الجمعة"
                 rIcon(R.drawable.ic_r_home)

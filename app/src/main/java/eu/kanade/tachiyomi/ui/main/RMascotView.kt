@@ -743,7 +743,15 @@ class RMascotView(context: Context) : View(context) {
             } else if (mood == Mood.HAPPY && !frameSprite && isFriday()) {
                 // Friday outfit (SG0); the mouth moves with the words (SG3: 0 closed smile, 1 small o, 2 open smile)
                 val typing = bubbleText != null && now < bubbleUntil && bubbleShown < (bubbleText?.length ?: 0)
-                val id = if (typing) SG_TALK[(bubbleShown % 3)] else R.drawable.r_sg0
+                val id = if (prefs.rFridayFrames().get()) {
+                    // step 6: new outfit without beads, animated: idle breathing, wave while talking, bow (blessing) while a phrase is shown
+                    val bubbling = bubbleText != null && now < bubbleUntil
+                    when {
+                        typing -> FRI[4 + (bubbleShown / 2) % 4]
+                        bubbling -> FRI[8 + ((now / 600L) % 4).toInt()]
+                        else -> FRI[FRI_IDLE[((now / 500L) % FRI_IDLE.size).toInt()]]
+                    }
+                } else if (typing) SG_TALK[(bubbleShown % 3)] else R.drawable.r_sg0
                 tfBitmap(id)?.let {
                     bitmap = it
                     sheet = true
@@ -1490,6 +1498,12 @@ class RMascotView(context: Context) : View(context) {
         // bed with the night cap (sheet S07 of 2026-11-29, files r_bedcap_0..5): 0 lies, 1 hands on the quilt, 2 / 3 / 5 asleep, 4 snores
         val BED_CAP = intArrayOf(R.drawable.r_bedcap_0, R.drawable.r_bedcap_1, R.drawable.r_bedcap_2, R.drawable.r_bedcap_3, R.drawable.r_bedcap_4, R.drawable.r_bedcap_5)
         val BED_CAP_LOOP = intArrayOf(2, 3, 3, 4, 3, 5)
+        /** step 6: the 12 frames of the new Friday outfit (rows: idle breathing 0-3, wave 4-7, bow 8-11) */
+        val FRI = intArrayOf(
+            R.drawable.r_fri_1, R.drawable.r_fri_2, R.drawable.r_fri_3, R.drawable.r_fri_4, R.drawable.r_fri_5, R.drawable.r_fri_6,
+            R.drawable.r_fri_7, R.drawable.r_fri_8, R.drawable.r_fri_9, R.drawable.r_fri_10, R.drawable.r_fri_11, R.drawable.r_fri_12,
+        )
+        val FRI_IDLE = intArrayOf(0, 1, 2, 3, 2, 1)
         val SG_TALK = intArrayOf(R.drawable.r_sg3_0, R.drawable.r_sg3_2, R.drawable.r_sg3_1)
 
         // sentences are the owner's drafts, not approved yet
