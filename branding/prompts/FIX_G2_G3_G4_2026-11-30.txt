@@ -1,0 +1,17 @@
+FIX PROMPTS for the first redraw sheets (2026-11-30). Attach: (1) the sheet you generated (the one to fix), (2) refs/NEW-LOOK_reference.jpg, (3) R05_SG3_friday_faces_no_beads.jpg.
+
+=== FIX A: G3 (only cell 4 is wrong, but regenerate the full 7-cell sheet so the style stays equal) ===
+PROMPT:
+Fix the attached sheet. Keep cells 1, 2, 3, 5, 6, 7 EXACTLY as they are (same poses, same style, same size). Redraw ONLY cell 4. Cell 4 mistake: the small cobra is missing. Cell 4 must show the wise old cobra (straw hat, long white beard, brown vest, wooden staff) WALKING, and the SMALL new-look cobra (green, round hood with the dark crest on top, big green eyes) COILED AROUND HIS ARM / RIDING ON HIS SHOULDER, clearly visible, its head and eyes looking out, hands holding on. The small cobra is the same character as in cells 6 and 7. Both characters fully inside the cell, with a margin, nothing cut off. Same grey background, same gaps.
+
+=== FIX B: G2 and G4 (the small cobra / the dragon face is too simple) ===
+PROMPT:
+Redraw the attached sheet with the SAME 12 poses, the SAME order, the SAME composition, but fix the character's face and head so it matches the third reference EXACTLY (the new-look cobra): a dark crest band on top of the hood, a clearly patterned hood (spiral marks on both sides), BIG round green eyes with white highlights, small fangs, light-green belly bands, thick clean dark outline. In the attached sheet the head is too plain: no dark crest, small eyes, no hood pattern, thin outline: do not repeat that. (G2: only the SMALL cobra changes, the wise cobra stays as drawn. G4: the dragon changes.)
+
+=== RULES TO ADD AT THE END OF EVERY PROMPT (the mistakes of the first round, so they are not repeated) ===
+- Keep EVERY character fully inside its cell with an empty margin of at least 8% on all sides; nothing (staff, tail, hat, flames) may touch or cross the cell edge.
+- Separate the cells with a plain GREY gap, NOT white lines or white borders.
+- Never leave a character out of a frame: if a frame lists two characters, both must be visible.
+- Same character design in every frame of the sheet (same hood crest, same eye size, same outline thickness) and the same scale and baseline in every cell.
+- Do not simplify the face to a flat cartoon: copy the head from the new-look reference.
+- Keep the order of the numbered cells exactly as listed in the prompt.
