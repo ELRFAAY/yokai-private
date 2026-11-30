@@ -6,7 +6,7 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
-## NOW WORKING: nobody (stopped after the inventory, NEWEST-136; waiting for the owner to choose which places to redo, and for the Google sync Client ID)
+## NOW WORKING: nobody (stopped after the redraw prompts, NEWEST-138; waiting for the owner to choose which places to redo, and for the Google sync Client ID)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
@@ -37,6 +37,8 @@ Last updated: 2026-11-23 (see NEWEST-82).
 - Hands rule: the small dragon has exactly TWO hands, the body's own. Never put the old head sprites' hands back.
 - Anything the owner sends (images, ideas) is recorded in the repo first, then used. Phrases the mascots say are my drafts, NOT approved.
 - Never write down or use the GitHub tokens he pasted in chat earlier; if access is lost, ask him.
+
+## NEWEST-138 (30 Nov, branch r-00-5313): REDRAW PROMPTS for the old big cobra done. `branding/prompts/REDRAW_OLD_DRAGON_2026-11-30.txt` = 9 prompts G1..G9 (wise cobra idle, wise hits small, reader staff/small, drop dragon, blanket, night cap, tea, power stages, 12 old shop accessories) + the cut-and-name rules (same drawable names/order, no Kotlin change). Numbered reference sheets in `branding/inventory-2026-11-30/refs/` (G1..G9 + NEW-LOOK_reference). Owner generates the sheets and sends them one by one; each time: save the original in `branding/mascot-models/new-sheets-2026-11-30/`, cut, install, log it here. Nothing changed in code. Redone so far: none.
 
 ## NEWEST-137 (30 Nov, branch r-00-5313): owner rules recorded at the top of this file: the WORK LOG RULE (NOW WORKING line + log every step) and the TARGET LOOK (the new small sticker style; the big old cobra everywhere gets redrawn: P1/P2/P4/P5 of the inventory). Screenshot saved as `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg` (shows the `r_re_bye` sticker over the Recents screen). No code changed.
 
