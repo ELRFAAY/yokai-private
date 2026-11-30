@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-148 — home bed scenes installed in the new look (Claude, 30 Nov)
+Owner's sheet 582406 (6 beds, 3x2, with the blue star night cap + plaid quilt) saved as `branding/mascot-models/new-sheets-2026-11-30/G13-home-bed-6-582406.jpg`, cut with `branding/tools/make_redraw_round6_2026_11_30.py` (one union window + one scale so the bed does not move between frames; keeps the small z / snore bubble) and installed over `r_bedcap_0..5.webp` (480x493, same names, no Kotlin change; `RMascotView.BED_CAP`). Not built. STILL OLD and used: only `r_sd_0..5` (night-cap yawn, sheet A of `NIGHTCAP_AND_HOME_BED_NEW_LOOK_2026-11-30.txt`) - waiting for the owner's redraw. Note: the quilt is plaid now (the old one was striped), nothing in code depends on it.
+
 ### NEWEST-147 — audit of the remaining old-look art + prompts (Claude, 30 Nov)
 Really still old and USED by the app: `r_sd_0..5` (night-cap yawn frames: `RChapterSleepView.CAP_LOOP` + `RMascotView.SD_YAWN`) and `r_bedcap_0..5` (home bed, `RMascotView.BED_CAP`). Old and NOT used by Kotlin (skip): `r_se_0..2`, `r_g_07`, `r_sd_6/7`, `r_cs_s0..s3`. Prompt for both sheets: `branding/prompts/NIGHTCAP_AND_HOME_BED_NEW_LOOK_2026-11-30.txt`; reference sheets sent to the owner in chat. When the owner sends the redraws: cut like `make_redraw_round5_2026_11_30.py`, install over the same names.
 
@@ -32,7 +35,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after installing the new sleep frames, NEWEST-146)
+## NOW WORKING: nobody (stopped after installing the new home bed frames, NEWEST-148)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
