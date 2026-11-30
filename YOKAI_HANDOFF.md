@@ -2,6 +2,13 @@
 
 > **BRANCH (owner decision 29 Nov): ALL accounts work ONLY on branch `r-00-5313`** (made from `fix/stats-and-name-clean` @ `f71163c`, which is frozen: do not push there any more). Before every push: `git fetch` + `git rebase origin/r-00-5313`, then `git push origin HEAD:r-00-5313` and verify with `git ls-remote --heads origin r-00-5313`. Build: `gh workflow run build_r.yml --ref r-00-5313` (only when the owner says "بيلد"). Where older entries say `fix/stats-and-name-clean`, read `r-00-5313`.
 
+> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING (account, time): <what exactly>` directly under this note, commit + push it, so nobody else starts the same thing. (2) Log EVERY finished step, however small or big, in a NEWEST entry (what, which files, what is NOT done, how to continue) and push after each step, so another account can continue from exactly that spot. (3) When you stop, replace the NOW WORKING line with `## NOW WORKING: nobody (stopped at <step>)`.
+>
+> **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
+
+## NOW WORKING: nobody (stopped after the inventory, NEWEST-136; waiting for the owner to choose which places to redo, and for the Google sync Client ID)
+
+
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
 Last updated: 2026-11-23 (see NEWEST-82).
 
@@ -30,6 +37,8 @@ Last updated: 2026-11-23 (see NEWEST-82).
 - Hands rule: the small dragon has exactly TWO hands, the body's own. Never put the old head sprites' hands back.
 - Anything the owner sends (images, ideas) is recorded in the repo first, then used. Phrases the mascots say are my drafts, NOT approved.
 - Never write down or use the GitHub tokens he pasted in chat earlier; if access is lost, ask him.
+
+## NEWEST-137 (30 Nov, branch r-00-5313): owner rules recorded at the top of this file: the WORK LOG RULE (NOW WORKING line + log every step) and the TARGET LOOK (the new small sticker style; the big old cobra everywhere gets redrawn: P1/P2/P4/P5 of the inventory). Screenshot saved as `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg` (shows the `r_re_bye` sticker over the Recents screen). No code changed.
 
 ## NEWEST-136 (30 Nov, branch r-00-5313): OLD-DRAGON INVENTORY done (owner asked another account first; nothing of it had been pushed, so redone). `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md` + 5 contact sheets (P1 reader cobra, P2 drop dragon, P4 chapter sleep, P5 profile cobra + shop, P7 unused families). Result: places to redo in the new style = P1 (`r_g r_h3 r_j r_stick` + reader `r_mascot`), P2 (`r_e2`), P4 (`r_cs r_se`), P5 (`r_cobra_pow_0..4`); UNUSED files (candidates to delete): `r_sb r_sd2 r_sg2 r_xpg r_j3b`, `r_ic_*` (new icons not wired yet!), several single files listed in P7. Prompts per place are in the same md. NOTHING was changed in the code. Waiting for the owner to pick which places to redo and to send the new sheets.
 
