@@ -1,0 +1,14 @@
+SPARE REACTION STICKERS (9) - same look as sheet 582351 (G10). Attach 582351 as the style REF.
+
+Sticker sheet of the SAME small green cobra mascot in the attached reference (same round hood, big eyes, thick clean dark outline, flat 2D sticker style, same SHORT wide body and proportions). Flat plain grey background (same grey as the reference), no shadows. A 3 x 3 grid of 9 equal cells; each sticker centred, same size, wide gaps. Under every sticker a small plain caption exactly like the reference: "1 (re_huff)" etc. Small effects (steam, sparkles, stars, sweat drops) are allowed around the head; NO other text inside the stickers.
+1 (re_huff): annoyed, cheeks puffed, eyes half closed looking aside, arms crossed, a small puff of air from the nose.
+2 (re_hysteric): laughing so hard he rolls: eyes closed with tears of laughter, mouth wide open, holding his belly with both hands, body bent.
+3 (re_idea): a yellow light bulb above the head, eyes wide and bright, one finger raised.
+4 (re_point): pointing at the viewer with one hand, confident grin, other hand on the hip.
+5 (re_scheme): sly grin, eyebrows down, rubbing his two hands together, a small dark glow around him.
+6 (re_serious): flat serious face, straight mouth, one eyebrow raised, arms down ("are you serious?").
+7 (re_shock): eyes huge with tiny pupils, mouth open wide, both hands on the cheeks, a few shock lines around the head.
+8 (re_smug): smug half-closed eyes, tongue out to the side, one hand pointing, other hand under the chin.
+9 (re_stars): happy starry eyes (two yellow stars), hands clasped together under the chin, sparkles around.
+Rules: the face and body must stay IDENTICAL in style to the reference; only the expression/pose changes; no extra limbs; no clothes or accessories; high resolution.
+Next account: cut like `branding/tools/make_redraw_round3_2026_11_30.py` and install over `r_re_{huff,hysteric,idea,point,scheme,serious,shock,smug,stars}.webp`.
