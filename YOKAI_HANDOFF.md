@@ -2,9 +2,15 @@
 
 > **BRANCH (owner decision 29 Nov): ALL accounts work ONLY on branch `r-00-5313`** (made from `fix/stats-and-name-clean` @ `f71163c`, which is frozen: do not push there any more). Before every push: `git fetch` + `git rebase origin/r-00-5313`, then `git push origin HEAD:r-00-5313` and verify with `git ls-remote --heads origin r-00-5313`. Build: `gh workflow run build_r.yml --ref r-00-5313` (only when the owner says "بيلد"). Where older entries say `fix/stats-and-name-clean`, read `r-00-5313`.
 
-> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING: nobody (stopped after installing G1/G2/G3/G4/G5/G9 redraws, NEWEST-142)
+> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING: nobody (stopped after round-3 redraw install, NEWEST-143; next: see TODO in NEWEST-143)
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
+
+### NEWEST-143 — redraw round 3 installed: tea sticker, cobra power, shop accessories v2 (Claude, 30 Nov)
+- Saved `G6-sticker-tea-5-582348`, `G8-cobra-power-5-582349`, `G9-...-v2-582350` in `branding/mascot-models/new-sheets-2026-11-30/`; cutter `branding/tools/make_redraw_round3_2026_11_30.py` (re-run it to redo).
+- Installed (same names/sizes, no Kotlin change): `r_se_3..7`, `r_cobra_pow_0..4` (single frame per stage), `r_cobra_acc_*` (v2 replaces the earlier G9 cut, frame 1 only).
+- STILL OLD LOOK / TODO for the next account: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_0..2`; extra frames (2-3 per accessory, 4-frame loops for power stages, 12-frame sheets) not drawn yet.
+- No build yet (owner says "بيلد"). Not tested on the phone.
 
 ### NEWEST-142 — new-look redraw installed (G3, G9 frame 1, G1, G2, G4, G5-sleep) (Claude, 30 Nov)
 - Owner sheets saved in `branding/mascot-models/new-sheets-2026-11-30/` (+ `cuts/` PNGs). Cutters: `branding/tools/make_redraw_g3_g9_2026_11_30.py`, `make_redraw_g1_g2_g4_2026_11_30.py`.
