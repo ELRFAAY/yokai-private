@@ -1,0 +1,23 @@
+TWO sheets still in the OLD look (used by the app). Attach the matching REF2 sheet + sheet 582351/582360 (new-look cobra) as the style reference.
+
+=== SHEET A: night-cap yawn frames  (replaces r_sd_0..5; used between chapters + home) ===
+Sticker sheet of the SAME small green cobra mascot from the style reference (same round hood, big eyes, thick clean dark outline, flat 2D sticker style, SHORT wide body), now wearing a soft light-blue night cap with a small white pom-pom hanging at the side. Flat plain grey background, no shadows, NO white sticker border. 3 x 2 grid of 6 equal cells, each sticker centred, same size, same ground line. A small plain caption under each: "1 (sd_0)" ... "6 (sd_5)". Sitting upright, same pose of the body in all 6, only the face and hands change:
+1 (sd_0): sleepy, eyes half closed, calm.
+2 (sd_1): starting a yawn, mouth opening, eyes squeezed.
+3 (sd_2): big yawn, mouth wide open, one hand over the mouth.
+4 (sd_3): after the yawn, one small tear in the eye corner.
+5 (sd_4): rubbing one eye with the fist, other eye half open.
+6 (sd_5): eyes fully closed, head slightly tilted, about to fall asleep.
+Rules: face and body IDENTICAL in style to the reference; the cap identical in all 6; no extra limbs; no text inside the stickers; high resolution.
+
+=== SHEET B: home-screen bed scenes (replaces r_bedcap_0..5) ===
+Same style/cobra/cap as Sheet A. 3 x 2 grid of 6 stickers, flat grey background, no white border, captions "1 (bedcap_0)" ... "6 (bedcap_5)". A small cosy wooden bed seen from the side (low headboard, white pillow, thick STRIPED quilt), the cobra lying in it, same bed and same camera in all 6 so only he changes:
+1 (bedcap_0): lying on the pillow, eyes open, quilt at his waist, sleepy.
+2 (bedcap_1): both hands holding the top edge of the quilt, eyes half closed.
+3 (bedcap_2): asleep under the quilt, eyes closed, peaceful smile.
+4 (bedcap_3): asleep, head slightly turned, one small "z" next to him.
+5 (bedcap_4): snoring: mouth slightly open, a snot bubble, two "z".
+6 (bedcap_5): asleep, curled a little, hood resting on the pillow.
+Rules: bed + quilt + cap + cobra look IDENTICAL in all 6; no extra limbs; no text inside the stickers; high resolution.
+
+NOT redrawn (not used by the app): r_se_0..2, r_g_07, r_cs_s0..s3. Next account: cut with a script like branding/tools/make_redraw_round5_2026_11_30.py (grid cells, drop captions) and install over r_sd_0..5.webp (keep the size) and r_bedcap_0..5.webp; RChapterSleepView.CAP_LOOP and RMascotView.SD_YAWN/BED_CAP read them by name.
