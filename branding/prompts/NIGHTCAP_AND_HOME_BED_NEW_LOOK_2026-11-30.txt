@@ -1,7 +1,7 @@
 TWO sheets still in the OLD look (used by the app). Attach the matching REF2 sheet + sheet 582351/582360 (new-look cobra) as the style reference.
 
 === SHEET A: night-cap yawn frames  (replaces r_sd_0..5; used between chapters + home) ===
-Sticker sheet of the SAME small green cobra mascot from the style reference (same round hood, big eyes, thick clean dark outline, flat 2D sticker style, SHORT wide body), now wearing a soft light-blue night cap with a small white pom-pom hanging at the side. Flat plain grey background, no shadows, NO white sticker border. 3 x 2 grid of 6 equal cells, each sticker centred, same size, same ground line. A small plain caption under each: "1 (sd_0)" ... "6 (sd_5)". Sitting upright, same pose of the body in all 6, only the face and hands change:
+Sticker sheet of the SAME small green cobra mascot from the style reference (same round hood, big eyes, thick clean dark outline, flat 2D sticker style, SHORT wide body), now wearing a dark navy-blue night cap with small yellow stars, a white folded band and a white pom-pom hanging at the side (EXACTLY the cap of the bed sheet 582406). Flat plain grey background, no shadows, NO white sticker border. 3 x 2 grid of 6 equal cells, each sticker centred, same size, same ground line. A small plain caption under each: "1 (sd_0)" ... "6 (sd_5)". Sitting upright, same pose of the body in all 6, only the face and hands change:
 1 (sd_0): sleepy, eyes half closed, calm.
 2 (sd_1): starting a yawn, mouth opening, eyes squeezed.
 3 (sd_2): big yawn, mouth wide open, one hand over the mouth.
