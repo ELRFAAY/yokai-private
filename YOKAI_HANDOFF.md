@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-145 — the 9 spare reaction stickers installed in the new look (Claude, 30 Nov)
+Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-reaction-stickers-spare-9-582360.jpg`) cut with `branding/tools/make_redraw_round4_2026_11_30.py` (own `cut_fx` keeps detached effects: bulb, stars, shock lines, steam) and installed over `r_re_{huff,hysteric,idea,point,scheme,serious,shock,smug,stars}.webp` (same 384x384 names, no Kotlin change). ALL 17 reaction stickers now have the new look. Not built. Still old look: `r_g_07`, `r_cs_b0..4/s0..4`, `r_sd_*`, `r_se_0..2` (reference sheets were sent to the owner); `r_cs_b5..b8` do not exist yet.
+
 ### NEWEST-144 — new-look reaction stickers installed (Claude, 30 Nov)
 - Owner sheet 582351 (8 stickers, captions re_bye / re_cheer / re_heart / re_kiki / re_angry / re_coffee / re_think / re_party) saved as `branding/mascot-models/new-sheets-2026-11-30/G10-reaction-stickers-8-582351.jpg`. Cut (grey background removed, caption row ignored, <=300 px) and installed OVER the existing files `app/src/main/res/drawable-nodpi/r_re_{bye,cheer,heart,kiki,angry,coffee,think,party}.webp` (same names, no Kotlin change). "Bye!" and "كيكيكي" are part of those pictures.
 - Step 7 logic ALREADY existed (`util/RReactions.kt`, pref `r_reactions`: angry = combo broken, cheer = level up, heart = favourite added, coffee = morning, bye = left the reader, kiki inline in ChapterTransition when a chapter is read in < 30 s). I started a duplicate `RSticker` and DELETED it before committing: do not re-add.
@@ -23,7 +26,7 @@
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after installing the 8 new-look reaction stickers, NEWEST-144)
+## NOW WORKING: nobody (stopped after installing the 9 spare reaction stickers, NEWEST-145)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
