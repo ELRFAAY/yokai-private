@@ -2,9 +2,15 @@
 
 > **BRANCH (owner decision 29 Nov): ALL accounts work ONLY on branch `r-00-5313`** (made from `fix/stats-and-name-clean` @ `f71163c`, which is frozen: do not push there any more). Before every push: `git fetch` + `git rebase origin/r-00-5313`, then `git push origin HEAD:r-00-5313` and verify with `git ls-remote --heads origin r-00-5313`. Build: `gh workflow run build_r.yml --ref r-00-5313` (only when the owner says "بيلد"). Where older entries say `fix/stats-and-name-clean`, read `r-00-5313`.
 
-> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING (account, time): <what exactly>` directly under this note, commit + push it, so nobody else starts the same thing. (2) Log EVERY finished step, however small or big, in a NEWEST entry (what, which files, what is NOT done, how to continue) and push after each step, so another account can continue from exactly that spot. (3) When you stop, replace the NOW WORKING line with `## NOW WORKING: nobody (stopped at <step>)`.
+> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING: nobody (stopped after installing G1/G2/G3/G4/G5/G9 redraws, NEWEST-142)
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
+
+### NEWEST-142 — new-look redraw installed (G3, G9 frame 1, G1, G2, G4, G5-sleep) (Claude, 30 Nov)
+- Owner sheets saved in `branding/mascot-models/new-sheets-2026-11-30/` (+ `cuts/` PNGs). Cutters: `branding/tools/make_redraw_g3_g9_2026_11_30.py`, `make_redraw_g1_g2_g4_2026_11_30.py`.
+- Installed under the SAME drawable names/sizes (no Kotlin change): `r_stick_*`, `r_j_0/1`, `r_cobra_acc_*` (12, frame 1 only), `r_g_00..06`, `r_h3_0..7`, `r_e2_0..7`, `r_cs_b0..b4`, `r_cs_s4`.
+- Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
+- Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
 ## NOW WORKING: nobody (stopped after the redraw prompts, NEWEST-138; waiting for the owner to choose which places to redo, and for the Google sync Client ID)
 
