@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-149 — night-cap yawn frames installed in the new look (Claude, 30 Nov)
+Sheet 582450 (saved `branding/mascot-models/new-sheets-2026-11-30/G14-nightcap-yawn-6-582450.jpg`; the generator echoed the reference below the 6 new stickers, so ONLY the first row is used) cut with `branding/tools/make_redraw_round7_2026_11_30.py` (components left to right, one scale, bottom aligned) and installed over `r_sd_0..5.webp` (330x372, same names, no Kotlin change: `RChapterSleepView.CAP_LOOP`, `RMascotView.SD_YAWN`). Not built. ALL art used by the app now has the new look except nothing known: leftover old files are unused (`r_sd_6/7`, `r_se_0..2`, `r_g_07`, `r_cs_s0..s3`). Next real work = code steps still open (3 reader dragon drag/fall, 6 Friday outfit when the owner sends frames, sounds) + a BUILD when the owner says "بيلد" (pending unbuilt: NEWEST-121, 123, 144-149).
+
 ### NEWEST-148 — home bed scenes installed in the new look (Claude, 30 Nov)
 Owner's sheet 582406 (6 beds, 3x2, with the blue star night cap + plaid quilt) saved as `branding/mascot-models/new-sheets-2026-11-30/G13-home-bed-6-582406.jpg`, cut with `branding/tools/make_redraw_round6_2026_11_30.py` (one union window + one scale so the bed does not move between frames; keeps the small z / snore bubble) and installed over `r_bedcap_0..5.webp` (480x493, same names, no Kotlin change; `RMascotView.BED_CAP`). Not built. STILL OLD and used: only `r_sd_0..5` (night-cap yawn, sheet A of `NIGHTCAP_AND_HOME_BED_NEW_LOOK_2026-11-30.txt`) - waiting for the owner's redraw. Note: the quilt is plaid now (the old one was striped), nothing in code depends on it.
 
@@ -35,7 +38,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after installing the new home bed frames, NEWEST-148)
+## NOW WORKING: nobody (stopped after installing the night-cap yawn frames, NEWEST-149)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
