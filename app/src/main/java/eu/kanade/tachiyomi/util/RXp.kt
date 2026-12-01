@@ -75,6 +75,14 @@ object RXp {
     /** XP of the [count]-th chapter of a session: 10, 20, 40, 80 ... (Long). */
     fun gainFor(count: Int): Long = RDragonLevel.XP_PER_CHAPTER.toLong() shl (count - 1).coerceIn(0, MAX_DOUBLINGS)
 
+    /** Keeps a running combo alive while the owner does something else in the reader (e.g. opens the chapter list): refreshes the time of the last read. */
+    fun touch(context: Context) {
+        val sp = context.getSharedPreferences("r_xp", Context.MODE_PRIVATE)
+        if (sp.getInt("count", 0) > 0 && System.currentTimeMillis() - sp.getLong("last", 0L) <= SESSION_GAP_MS) {
+            sp.edit().putLong("last", System.currentTimeMillis()).apply()
+        }
+    }
+
     /** Call once when a chapter becomes read (it was not read before). Returns the xp gained. */
     fun onChapterRead(context: Context, prefs: PreferencesHelper = Injekt.get()): Long {
         val sp = context.getSharedPreferences("r_xp", Context.MODE_PRIVATE)

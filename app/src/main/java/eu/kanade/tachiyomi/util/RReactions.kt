@@ -89,7 +89,7 @@ object RReactions {
         box.translationY = -h.toFloat()
         root.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = 0 })
         var done = false
-        fun say(t: String) { bubble.text = t; bubble.visibility = android.view.View.VISIBLE }
+        fun say(t: String) { bubble.text = t; bubble.visibility = android.view.View.VISIBLE; RTalkSound.talk(activity, t) }
         fun leave() {
             if (done) return
             done = true

@@ -280,7 +280,23 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private val readerPreferences: ReaderPreferences by injectLazy()
     private val basePreferences: BasePreferences by injectLazy()
 
+    /** owner 1 Dec: tapping the finished chapter on the end-of-chapter card opens the chapter list; the reading combo is kept alive meanwhile */
+    fun openChapterList() {
+        eu.kanade.tachiyomi.util.RXp.touch(this)
+        binding.chaptersSheet.root.sheetBehavior?.expand()
+    }
+
     companion object {
+
+        /** the ReaderActivity behind a (possibly wrapped) context */
+        fun from(context: android.content.Context): ReaderActivity? {
+            var c: android.content.Context? = context
+            while (c is android.content.ContextWrapper) {
+                if (c is ReaderActivity) return c
+                c = c.baseContext
+            }
+            return null
+        }
 
         const val SHIFT_DOUBLE_PAGES = "shiftingDoublePages"
         const val SHIFTED_PAGE_INDEX = "shiftedPageIndex"

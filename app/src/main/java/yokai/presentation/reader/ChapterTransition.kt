@@ -1,6 +1,7 @@
 package yokai.presentation.reader
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,6 +107,11 @@ fun ChapterTransition(
                     bottomChapterDownloaded = goingToChapterDownloaded,
                     fallbackLabel = stringResource(MR.strings.theres_no_next_chapter),
                     chapterGap = chapterGap,
+                    // owner 1 Dec: tap the finished chapter = open the chapter list of the reader (the reading combo is kept)
+                    onTopClick = run {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        { eu.kanade.tachiyomi.ui.reader.ReaderActivity.from(ctx)?.openChapterList() }
+                    },
                 )
             }
         }
@@ -123,6 +129,7 @@ private fun TransitionText(
     bottomChapterDownloaded: Boolean,
     fallbackLabel: String,
     chapterGap: Int,
+    onTopClick: (() -> Unit)? = null,
 ) {
     Column (
         modifier = Modifier
@@ -136,6 +143,7 @@ private fun TransitionText(
                 scanlator = topChapter.scanlator,
                 otherDownloaded = bottomChapterDownloaded,
                 downloaded = topChapterDownloaded,
+                onClick = onTopClick,
             )
 
             Spacer(Modifier.height(VerticalSpacerSize))
@@ -248,8 +256,9 @@ private fun ChapterText(
     scanlator: String?,
     otherDownloaded: Boolean,
     downloaded: Boolean,
+    onClick: (() -> Unit)? = null,
 ) {
-    Column {
+    Column(modifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier) {
         ChapterHeaderText(
             text = header,
             modifier = Modifier.padding(bottom = 4.dp),

@@ -1,0 +1,14 @@
+SHEET T - the tea glass emptying (new look, same as the "Bye!" sticker style)
+
+Reference images to attach: the tea sticker sheet (r_se_3..r_se_7: the little cobra holding the small tea glass) + the new-look reference sheet.
+
+Make ONE sheet, 6 cells (3 columns x 2 rows), plain flat grey background (#C8C8C8) between and around the cells, NO white gutters, NO text/labels inside the cells,
+margin of at least 8% around every character. SAME little cobra, SAME size, SAME pose (the "r_se_5/r_se_6" pose: sitting, one hand holding the tea glass at chest height,
+other hand on the belly, happy eyes), same thick clean outline. The ONLY thing that changes from cell to cell is the TEA IN THE GLASS and the face:
+1. glass completely full of dark red tea, steam, smiling
+2. glass 3/4 full, calm face
+3. glass half full, sipping (glass at the mouth, eyes closed)
+4. glass 1/4 full, content face
+5. glass almost empty (a thin layer of tea at the bottom), looking into the glass
+6. glass EMPTY, he holds it upside down / shows it, a little disappointed, one eyebrow up
+Keep the glass the same shape and the same place in every cell. Do not move the dragon between cells.
