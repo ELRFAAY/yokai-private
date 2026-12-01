@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -411,20 +412,34 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 var say by remember { mutableStateOf<String?>(null) }
                 // the bubble lives in its own reserved strip above the dragon (an offset bubble was clipped by the card)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.height(30.dp), contentAlignment = Alignment.BottomCenter) {
+                    // owner 1 Dec (1.10.3 report): the bubble made the dragon's column as wide as the sentence, which squeezed the read-time/XP text into
+                    // a thin column. Now the column keeps the dragon's width (64 dp); the bubble may overflow sideways (unbounded) and is up to 2 lines
+                    // with a small tail pointing down at the dragon.
+                    Box(modifier = Modifier.width(64.dp).height(44.dp), contentAlignment = Alignment.BottomCenter) {
                         say?.let {
-                            androidx.compose.material3.Surface(
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                                color = androidx.compose.ui.graphics.Color.White,
-                                shadowElevation = 2.dp,
+                            Column(
+                                modifier = Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                androidx.compose.material3.Text(
-                                    text = it,
-                                    color = androidx.compose.ui.graphics.Color(0xFF222222),
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
+                                androidx.compose.material3.Surface(
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    shadowElevation = 2.dp,
+                                ) {
+                                    androidx.compose.material3.Text(
+                                        text = it,
+                                        color = androidx.compose.ui.graphics.Color(0xFF222222),
+                                        fontSize = 12.sp,
+                                        maxLines = 2,
+                                        modifier = Modifier.widthIn(max = 190.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                                androidx.compose.foundation.Canvas(Modifier.size(width = 12.dp, height = 6.dp)) {
+                                    val path = androidx.compose.ui.graphics.Path().apply {
+                                        moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close()
+                                    }
+                                    drawPath(path, androidx.compose.ui.graphics.Color.White)
+                                }
                             }
                         }
                     }
