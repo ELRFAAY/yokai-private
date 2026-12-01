@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-151 — tea only in the morning + cheers; hang-from-top interactive entrance (Claude, 1 Dec)
+1) `RChapterSleepView`: tea only 05:00-11:59: then he sits with his tea (se_3/4/5/6 loop) and every 6 s says a cheer in the bubble ("كمّل كمّل.. عاش!", list `CHEER`), no sleep. Other hours: awake goodnight bubble (4.5 s) -> night cap -> blanket -> sleep, NO tea. 2) New `r_hang.webp` (395x360) cut from S03 cell 4 by `branding/tools/make_hang_pose_2026_12_01.py` (replaces the lost `make_hang_pose.py`; a thin leftover of the line stays behind the hand/hood = the screen top edge). `RReactions.hang(activity)`: drops from the TOP of the screen (overshoot), asks a nosy question in a bubble (`HANG_ASK`: "أنت بتقرأ إيه؟"...); DRAG him down >40 dp and he says `HANG_PULLED` ("خلاص مش عايز أعرف!") then climbs back; left alone he leaves after 7 s. `hangMaybe` is called from `MainActivity.onResume` after the morning coffee: max once per 6 h, 1 time in 3 (own SharedPreferences `r_hang`), switch = the reactions switch. NOT compiled/built/tested on the phone: check the cut looks right and the bubble position.
+
 ### NEWEST-150 — chapter-sleep scene: the dragon is AWAKE first and says goodnight (Claude, 1 Dec)
 Owner: he did not like that the dragon just appears asleep with no interaction. `RChapterSleepView` now starts with a 4.5 s awake phase (`r_se_3`, gentle bob) and a speech bubble (callback `onSay`, drawn in Compose in `ChapterTransition.kt` above the dragon) with a random goodnight line ("هنام أنا.. تصبح على خير 😴", "أسيبك تقرأ.. أنا هنام شوية", ...; list `SAY`); then the old order (night cap 10 s -> tea -> blanket -> sleep) with every time shifted by `INTRO_END`. NOT compiled/built. Owner said the old coffee + heart still show on his phone: the NEW `r_re_coffee`/`r_re_heart` are already installed on this branch (NEWEST-144/145), his phone is running a build older than that: needs a build. NOT DONE: the "hanging from the top of the phone" entrance (S03 `branding/mascot-models/new-sheets-2026-11-29/S03_peek-with-bubbles-4.jpg`, 4th cell): the previous account's `branding/tools/make_hang_pose.py` lived only in a local clone (`/home/claude/yk2`) and was never pushed, so it is lost: redo the cut (remove the white line/bubble, keep the hand on the line) and the drop-in animation.
 
@@ -41,7 +44,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after NEWEST-150; open: hang-from-top entrance pose, needs a build to test)
+## NOW WORKING: nobody (stopped after NEWEST-151; waiting for "بيلد" to test it)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.

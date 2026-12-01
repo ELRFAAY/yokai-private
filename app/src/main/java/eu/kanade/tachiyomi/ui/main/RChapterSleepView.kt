@@ -29,6 +29,7 @@ class RChapterSleepView(context: Context) : View(context) {
     /** the text of the goodnight bubble (null = no bubble); the Compose side draws it above the dragon */
     var onSay: ((String?) -> Unit)? = null
     private val line = SAY.random()
+    private val seed = (0..9).random()
     private var said: String? = null
 
     private val density = resources.displayMetrics.density
@@ -48,32 +49,20 @@ class RChapterSleepView(context: Context) : View(context) {
         setMeasuredDimension((sizeDp * 1.35f * density).toInt(), (sizeDp * 1.15f * density).toInt())
     }
 
-    /** frame (resource id) and the alpha it is drawn with, for [t] ms after the screen appeared */
-    private fun frame(t: Long): Pair<Int, Float> {
-        if (t < CAP_END) {
-            return CAP_LOOP[((t / 900L) % CAP_LOOP.size).toInt()] to 1f
-        }
-        if (t < TEA_END) {
-            val u = t - CAP_END
-            // fade out, then he is "away" for a moment, then he is back with the glass
-            val tea = when {
-                u < 2500L -> R.drawable.r_se_3 // smiles, hands down: "I'll get a tea"
-                u < 4500L -> R.drawable.r_se_4 // back holding the glass
-                u < 4500L + 11200L -> TEA_DRINK[(((u - 4500L) / 1400L) % TEA_DRINK.size).toInt()]
-                u < 4500L + 11200L + 2400L -> R.drawable.r_se_7 // waves with the glass
-                else -> R.drawable.r_se_6
-            }
-            val alpha = when {
-                u < 300L -> 1f - u / 300f
-                u in 2200L..2500L -> 1f - (u - 2200L) / 300f
-                u in 2500L..3300L -> 0f
-                u in 3300L..3700L -> (u - 3300L) / 400f
-                else -> 1f
-            }
-            return (if (u in 2500L..3300L) R.drawable.r_se_4 else tea) to alpha.coerceIn(0f, 1f)
-        }
-        val u = t - TEA_END
-        val id = when {
+    /** morning (05:00-11:59): he sits with his tea and cheers you on; no sleep. Otherwise: goodnight -> night cap -> blanket (no tea: nobody drinks tea before bed) */
+    private val morning = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 5..11
+
+    private fun teaFrame(u: Long): Int = when {
+        u < 2500L -> R.drawable.r_se_3 // smiles, hands down
+        u < 4000L -> R.drawable.r_se_4 // holds the glass
+        else -> TEA_DRINK[(((u - 4000L) / 1400L) % TEA_DRINK.size).toInt()]
+    }
+
+    /** frame (resource id) for [t] ms after the intro of the night version */
+    private fun nightFrame(t: Long): Int {
+        if (t < CAP_END) return CAP_LOOP[((t / 900L) % CAP_LOOP.size).toInt()]
+        val u = t - CAP_END
+        return when {
             u < 2200L -> R.drawable.r_cs_b0
             u < 4400L -> R.drawable.r_cs_b1
             u < 6600L -> R.drawable.r_cs_b2
@@ -81,31 +70,38 @@ class RChapterSleepView(context: Context) : View(context) {
             u < 11700L -> R.drawable.r_cs_b4
             else -> R.drawable.r_cs_s4
         }
-        return id to 1f
     }
 
     override fun onDraw(canvas: Canvas) {
         val raw = SystemClock.uptimeMillis() - t0
-        val sayNow = if (raw in 400L until INTRO_END - 300L) line else null
+        val sayNow: String?
+        val id: Int
+        var t = 0L
+        if (morning) {
+            id = teaFrame(raw)
+            val phase = raw % 6000L // every 6 s he says another cheer for 3.5 s
+            sayNow = if (phase in 600L until 4100L) CHEER[((raw / 6000L) + seed) .toInt().mod(CHEER.size)] else null
+        } else {
+            t = (raw - INTRO_END).coerceAtLeast(0L)
+            id = if (raw < INTRO_END) R.drawable.r_se_3 else nightFrame(t)
+            sayNow = if (raw in 400L until INTRO_END - 300L) line else null
+        }
         if (sayNow != said) {
             said = sayNow
             onSay?.invoke(sayNow)
         }
-        val t = (raw - INTRO_END).coerceAtLeast(0L)
-        val (id, alpha) = if (raw < INTRO_END) R.drawable.r_se_3 to 1f else frame(t)
         val b = bmp(id)
         val k = sizeDp * density / 384f
         if (b != null) {
             val w = b.width * k
             val h = b.height * k
             var breathe = 1f
-            if (raw < INTRO_END) breathe = 1f + 0.02f * sin(raw / 380.0).toFloat() // awake: gentle bob
-            if (id == R.drawable.r_cs_s4) breathe = 1f + 0.025f * sin((t - TEA_END) / 650.0).toFloat() // sleeping: slow breathing
+            if (!morning && id == R.drawable.r_cs_s4) breathe = 1f + 0.025f * sin((t - CAP_END - SLEEP_AFTER) / 650.0).toFloat() // sleeping: slow breathing
+            if (!morning && raw < INTRO_END) breathe = 1f + 0.02f * sin(raw / 380.0).toFloat() // awake: gentle bob
             dest.set((width - w) / 2f, height - h * breathe, (width + w) / 2f, height.toFloat())
-            paint.alpha = (alpha * 255).toInt()
             canvas.drawBitmap(b, null, dest, paint)
         }
-        if (id == R.drawable.r_cs_s4) drawZ(canvas, t - TEA_END)
+        if (!morning && id == R.drawable.r_cs_s4) drawZ(canvas, t)
         postInvalidateOnAnimation()
     }
 
@@ -122,10 +118,11 @@ class RChapterSleepView(context: Context) : View(context) {
     }
 
     private companion object {
+        val CHEER = listOf("كمّل كمّل.. عاش! 👏", "عاش يا بطل.. كمّل", "كمّل.. أنا بتفرج عليك", "ده انت وحش! كمّل", "كمّل كمّل.. لسه بدري")
         val SAY = listOf("هنام أنا.. تصبح على خير 😴", "أسيبك تقرأ.. أنا هنام شوية", "عيني بتقفل.. تصبح على خير", "كمّل أنت.. وأنا هنام 😴", "تصبح على خير يا بطل")
         const val INTRO_END = 4_500L
         const val CAP_END = 10_000L
-        const val TEA_END = 60_000L
+        const val SLEEP_AFTER = 11_700L
 
         // night cap frames of the SD sheet: sleepy, yawn, yawn with a hand, tear, rubs an eye, eyes closed
         val CAP_LOOP = intArrayOf(
