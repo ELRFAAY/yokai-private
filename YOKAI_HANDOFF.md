@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-167 — the What's new list can be reopened any time (Claude, 1 Dec)
+Reachable from: About > "What's new" (`AboutScreen`, was the GitHub page) and NEW Settings > R > "عام" > "الجديد في التحديث" (first row of `SettingsRController`). The after-update sheet shows only once per version. The marks are saved, so reopening keeps them. Not built yet (code added after build 46632615259).
+
 ### NEWEST-166 — in-app "What's new" list with ✅/❌ marks + share as a file (Claude, 1 Dec)
 Owner 1 Dec: the "الجديد" button of the after-update sheet (`MainActivity.whatsNewSheet`) must NOT open GitHub; it opens an in-app list. New `ui/main/RWhatsNewActivity.kt` (Compose, registered in the manifest; also opened from About > What's new instead of the browser): one row per new feature (`RWhatsNew.items`: id, title, detail), tap the mark to cycle ⬜ (not tried) -> ✅ (works) -> ❌ (does not work); marks are saved in SharedPreferences `r_whatsnew` by item id. The 📤 button at the top writes `cacheDir/yokai_whatsnew_<version>.txt` (every item with its mark + a section of the ❌ ones with details) and shares it with `ACTION_SEND` (FileProvider via `getUriCompat`), so the owner can send the file back. NEXT ACCOUNTS: add an `Item` to `RWhatsNew.items` for EVERY new feature of a build (keep ids unique; delete the tested-OK ones when the owner says so) - this list replaces the GitHub release notes. Not compiled before the build requested right after this entry.
 

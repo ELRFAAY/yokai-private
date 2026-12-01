@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.bindTo
 import eu.kanade.tachiyomi.ui.setting.intListPreference
+import eu.kanade.tachiyomi.ui.setting.onClick
+import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -61,6 +63,12 @@ class SettingsRController : SettingsLegacyController() {
 
         preferenceCategory {
             title = "عام"
+
+            preference {
+                title = "الجديد في التحديث"
+                summary = "القائمة اللي فيها الحاجات الجديدة بعلامات ✅ / ❌، وزرار مشاركة التقرير كملف."
+                onClick { eu.kanade.tachiyomi.ui.main.RWhatsNewActivity.open(context) }
+            }
 
             switchPreference {
                 bindTo(preferences.rSettingsStyle())
