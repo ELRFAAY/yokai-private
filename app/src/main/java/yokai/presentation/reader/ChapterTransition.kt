@@ -431,24 +431,58 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 text = "قعدت ${formatReadTime(millis)} في الفصل ده",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            // R: the XP this chapter gave and the combo multiplier of the session
-            if (cheer) {
-                Text(
-                    text = "${eu.kanade.tachiyomi.util.RXp.lastCombo} فصل ورا بعض! كمّل يا بطل",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.ui.graphics.Color(0xFFFFC107),
-                )
-            }
-            val gain = eu.kanade.tachiyomi.util.RXp.lastGain
-            if (gain > 0) {
-                val mult = eu.kanade.tachiyomi.util.RXp.lastMultiplier
-                Text(
-                    text = "+${eu.kanade.tachiyomi.util.RDragonLevel.compact(gain)} XP" + if (mult > 1f) "  (كومبو ×${eu.kanade.tachiyomi.util.RDragonLevel.compact(1L shl (eu.kanade.tachiyomi.util.RXp.lastCombo - 1).coerceIn(0, 58))} · شبتر ${eu.kanade.tachiyomi.util.RXp.lastCombo})" else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.ui.graphics.Color(0xFF8BC34A),
-                )
-            }
+            // R (owner 1 Dec): everything about the combo is WRITTEN here beside the dragon (his bubble only holds his own words)
+            RComboLines()
         }
+    }
+}
+
+/** Combo / shield / booster lines of the end-of-chapter card. Shown only when this chapter really gave XP. */
+@Composable
+private fun RComboLines() {
+    val xp = eu.kanade.tachiyomi.util.RXp
+    val gain = xp.lastGain
+    if (gain <= 0) return
+    val prefs = remember { Injekt.get<PreferencesHelper>() }
+    val compact = { v: Long -> eu.kanade.tachiyomi.util.RDragonLevel.compact(v) }
+    val combo = xp.lastCombo
+    val boosted = xp.lastBoosted
+    val base = eu.kanade.tachiyomi.util.RDragonLevel.XP_PER_CHAPTER.toLong()
+    val green = androidx.compose.ui.graphics.Color(0xFF8BC34A)
+    val orange = androidx.compose.ui.graphics.Color(0xFFFF9800)
+    val gold = androidx.compose.ui.graphics.Color(0xFFFFC107)
+    val blue = androidx.compose.ui.graphics.Color(0xFF64B5F6)
+    // 1) the total of this chapter
+    Text(text = "+${compact(gain)} XP", style = MaterialTheme.typography.titleMedium, color = green)
+    // 2) the combo: how many in a row and what it multiplies
+    if (combo >= 2) {
+        val plural = if (combo in 3..10) "فصول" else "فصل"
+        Text(text = "🔥 كومبو ×${compact(eu.kanade.tachiyomi.util.RXp.multiplier(combo).toLong())} · $combo $plural ورا بعض", style = MaterialTheme.typography.bodyMedium, color = orange)
+    }
+    // 3) the booster: shown only while it is active, with what it gives vs what the combo gives
+    if (boosted) {
+        val comboAdds = (xp.lastComboPart - base).coerceAtLeast(0L)
+        val boostAdds = xp.lastComboPart // x2 adds as much as the pre-booster gain
+        Text(text = "⚡ مضاعف XP شغّال: +${compact(boostAdds)}", style = MaterialTheme.typography.bodyMedium, color = gold)
+        Text(
+            text = "الأساس ${compact(base)}" + (if (comboAdds > 0) " · الكومبو +${compact(comboAdds)}" else "") + " · المضاعف +${compact(boostAdds)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = gold.copy(alpha = 0.8f),
+        )
+    } else if (combo >= 2) {
+        Text(text = "الأساس ${compact(base)} · الكومبو +${compact((xp.lastComboPart - base).coerceAtLeast(0L))}", style = MaterialTheme.typography.bodySmall, color = orange.copy(alpha = 0.8f))
+    }
+    // 4) the next chapter, if the combo goes on
+    if (combo >= 2) {
+        val next = xp.gainFor(combo + 1) * (if (boosted) 2L else 1L)
+        Text(text = "الفصل الجاي = ${compact(next)} XP", style = MaterialTheme.typography.bodySmall, color = green.copy(alpha = 0.85f))
+    }
+    // 5) the shield: it just saved the combo / how many are left
+    val shields = runCatching { prefs.rComboShields().get() }.getOrDefault(0)
+    if (xp.lastShieldUsed) {
+        Text(text = "🛡 حماية الكومبو أنقذت الكومبو" + if (shields > 0) " · فاضل $shields" else "", style = MaterialTheme.typography.bodyMedium, color = blue)
+    } else if (shields > 0 && combo >= 2) {
+        Text(text = "🛡 حماية الكومبو شغّالة · فاضل $shields", style = MaterialTheme.typography.bodyMedium, color = blue)
     }
 }
 

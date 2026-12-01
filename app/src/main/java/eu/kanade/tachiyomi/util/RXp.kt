@@ -17,6 +17,10 @@ object RXp {
     @Volatile var lastGain: Long = 0L
     @Volatile var lastMultiplier: Float = 1f
     @Volatile var lastCombo: Int = 0
+    /** Card details (owner 1 Dec): the combo shield saved the combo on this chapter / the x2 booster was active / how the gain splits. */
+    @Volatile var lastShieldUsed: Boolean = false
+    @Volatile var lastBoosted: Boolean = false
+    @Volatile var lastComboPart: Long = 0L // gain without the booster = base + what the combo added
 
     /** The reader sets this to animate the XP counter (gain, total xp after it); called on the main thread. */
     @Volatile var onGain: ((Long, Long) -> Unit)? = null
@@ -89,10 +93,12 @@ object RXp {
         val now = System.currentTimeMillis()
         val last = sp.getLong("last", 0L)
         var keep = now - last <= SESSION_GAP_MS
+        var shieldUsed = false
         // R shop: a combo shield keeps the combo alive once after a long break
         if (!keep && last > 0L && sp.getInt("count", 0) > 0 && prefs.rComboShields().get() > 0) {
             prefs.rComboShields().set(prefs.rComboShields().get() - 1)
             keep = true
+            shieldUsed = true
         }
         val oldCount = sp.getInt("count", 0)
         val levelBefore = runCatching { RDragonLevel.info(RDragonLevel.totalXp(prefs)).level }.getOrDefault(0)
@@ -109,6 +115,9 @@ object RXp {
         lastGain = gain
         lastMultiplier = mult
         lastCombo = count
+        lastShieldUsed = shieldUsed
+        lastBoosted = boost > 1L
+        lastComboPart = gainFor(count)
         // R reactions: cheering when this chapter raised the level
         if (levelBefore > 0 && runCatching { RDragonLevel.info(RDragonLevel.totalXp(prefs)).level }.getOrDefault(0) > levelBefore) RReactions.queue("cheer")
         onGain?.let { cb ->
