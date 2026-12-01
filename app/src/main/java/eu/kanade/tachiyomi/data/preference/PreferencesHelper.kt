@@ -299,7 +299,9 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rShopCobra() = preferenceStore.getString("r_shop_cobra", "") // equipped cobra outfit id
     fun rShopCounter() = preferenceStore.getString("r_shop_counter", "") // equipped reader counter theme id
     fun rBoostUntil() = preferenceStore.getLong("r_boost_until", 0L) // XP x2 booster active until (ms)
-    fun rComboShields() = preferenceStore.getInt("r_combo_shields", 0) // combo protections in the bag
+    fun rComboShields() = preferenceStore.getInt("r_combo_shields", 0) // combo protections in the bag (bought, NOT yet switched on)
+    fun rShieldArmed() = preferenceStore.getBoolean("r_shield_armed", false) // the owner switched a protection on (taps the dragon on the chapter card); it is used up when it saves a combo
+    fun rBoostStock() = preferenceStore.getInt("r_boost_stock", 0) // XP boosters in the bag (1 hour each once switched on)
     fun rExtraFav() = preferenceStore.getInt("r_extra_fav", 0) // bought favourite slot packs (+5 each, max 3)
     fun rChestWeek() = preferenceStore.getString("r_chest_week", "") // ISO week of the last opened weekly chest
     fun rFavManga() = preferenceStore.getString("r_fav_manga", "") // up to 3 "source|url" keys shown on the profile, "\n"-separated

@@ -20,8 +20,8 @@ object RShop {
     data class Item(val id: String, val group: Group, val name: String, val desc: String, val price: Long, val color: Int = 0, val pic: String = "")
 
     val items = listOf(
-        Item("boost", Group.BOOST, "مضاعف XP ساعة", "كل XP تاخده في الساعة الجاية يتضاعف ×2.", 3),
-        Item("shield", Group.BOOST, "حماية الكومبو", "لو سبت القراية أكتر من 30 دقيقة، الكومبو مش بيتصفّر مرة واحدة.", 5),
+        Item("boost", Group.BOOST, "مضاعف XP ساعة", "بيروح الشنطة. فعّله من كارت نهاية الفصل (اضغط على التنين) وكل XP في الساعة بعدها يتضاعف ×2.", 3),
+        Item("shield", Group.BOOST, "حماية الكومبو", "بتروح الشنطة. فعّلها من كارت نهاية الفصل (اضغط على التنين) ولو سبت القراية أكتر من 30 دقيقة، الكومبو مش بيتصفّر مرة واحدة.", 5),
         Item("reroll", Group.BOOST, "فتح الصندوق تاني", "لو فتحت صندوق النهارده، تقدر تفتحه مرة كمان (نفس اليوم).", 4),
         Item("fav", Group.BOOST, "+5 خانات مفضلة", "تزود خانات المانجا المفضلة 5 (لحد 3 مرات).", 10),
         Item("frame_gold", Group.FRAME, "إطار ذهبي", "إطار ذهبي حوالين بطاقة المستوى.", 8, 0xFFFFC53D.toInt()),
@@ -77,6 +77,21 @@ object RShop {
 
     fun equippedTitle(prefs: PreferencesHelper): String = item(prefs.rShopTitle().get())?.name ?: ""
 
+    /** Switch a bought booster on (1 hour, stacks on a running one). False when the bag is empty. */
+    fun activateBoost(prefs: PreferencesHelper): Boolean {
+        if (prefs.rBoostStock().get() <= 0) return false
+        prefs.rBoostStock().set(prefs.rBoostStock().get() - 1)
+        prefs.rBoostUntil().set(maxOf(System.currentTimeMillis(), prefs.rBoostUntil().get()) + 60 * 60 * 1000L)
+        return true
+    }
+
+    /** Switch a bought combo protection on. False when the bag is empty or one is already on. */
+    fun armShield(prefs: PreferencesHelper): Boolean {
+        if (prefs.rComboShields().get() <= 0 || prefs.rShieldArmed().get()) return false
+        prefs.rShieldArmed().set(true)
+        return true
+    }
+
     fun boostLeftMs(prefs: PreferencesHelper) = (prefs.rBoostUntil().get() - System.currentTimeMillis()).coerceAtLeast(0L)
 
     /** Buys [it]. Returns a message for the toast (null = nothing to say). */
@@ -87,7 +102,7 @@ object RShop {
         if (balance(prefs) < it.price) return "عملاتك مش كفاية (محتاج ${it.price})"
         prefs.rGoldSpent().set(prefs.rGoldSpent().get() + it.price)
         when (it.id) {
-            "boost" -> prefs.rBoostUntil().set(maxOf(System.currentTimeMillis(), prefs.rBoostUntil().get()) + 60 * 60 * 1000L)
+            "boost" -> prefs.rBoostStock().set(prefs.rBoostStock().get() + 1) // goes to the bag; switched on from the chapter card (tap the dragon)
             "shield" -> prefs.rComboShields().set(prefs.rComboShields().get() + 1)
             "reroll" -> {
                 val day = RChest.cycleDay(prefs)

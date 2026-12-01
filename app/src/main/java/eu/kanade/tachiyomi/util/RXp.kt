@@ -102,9 +102,10 @@ object RXp {
         val last = sp.getLong("last", 0L)
         var keep = now - last <= SESSION_GAP_MS
         var shieldUsed = false
-        // R shop: a combo shield keeps the combo alive once after a long break
-        if (!keep && last > 0L && sp.getInt("count", 0) > 0 && prefs.rComboShields().get() > 0) {
+        // R shop: a combo shield (bought AND switched on by the owner from the chapter card) keeps the combo alive once after a long break
+        if (!keep && last > 0L && sp.getInt("count", 0) > 0 && prefs.rShieldArmed().get() && prefs.rComboShields().get() > 0) {
             prefs.rComboShields().set(prefs.rComboShields().get() - 1)
+            prefs.rShieldArmed().set(false)
             keep = true
             shieldUsed = true
         }

@@ -49,7 +49,8 @@ object RShopView {
         val boostMin = (RShop.boostLeftMs(prefs) / 60000L).toInt()
         val bag = buildList {
             if (boostMin > 0) add("مضاعف ×2 شغال: باقي $boostMin دقيقة")
-            if (prefs.rComboShields().get() > 0) add("حماية كومبو: ${prefs.rComboShields().get()}")
+            if (prefs.rBoostStock().get() > 0) add("مضاعف ×2 في الشنطة: ${prefs.rBoostStock().get()} (فعّله من كارت نهاية الفصل)")
+            if (prefs.rComboShields().get() > 0) add("حماية كومبو في الشنطة: ${prefs.rComboShields().get()}" + if (prefs.rShieldArmed().get()) " (شغّالة)" else "")
             add("خانات المفضلة: ${10 + 5 * prefs.rExtraFav().get()}")
         }
         wallet.addView(

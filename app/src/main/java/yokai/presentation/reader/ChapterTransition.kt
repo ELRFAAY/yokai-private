@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -355,75 +356,82 @@ private fun ReadTimeCard(readMillis: () -> Long) {
         val quick = remember { millis < 30_000L && eu.kanade.tachiyomi.util.RReactions.enabled() }
         // R (step 7): N chapters in a row (10, 20, 30, 50, 75 ... rarer and rarer) = the small dragon cheers you on instead
         val cheer = remember { eu.kanade.tachiyomi.util.RReactions.enabled() && eu.kanade.tachiyomi.util.RXp.isCheerCount(eu.kanade.tachiyomi.util.RXp.lastCombo) }
-        if (cheer) {
-            var frame by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    delay(450)
-                    frame = !frame
+        // R (owner 1 Dec): tap the dragon = a small bubble with what was bought in the shop (combo protection / XP booster) to switch on
+        val rPrefs = remember { Injekt.get<PreferencesHelper>() }
+        var rMenu by remember { mutableStateOf(false) }
+        var rTick by remember { mutableStateOf(0) }
+        Box(contentAlignment = Alignment.Center) {
+            if (cheer) {
+                var frame by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        delay(450)
+                        frame = !frame
+                    }
                 }
-            }
-            Image(
-                painter = painterResource(if (frame) R.drawable.r_mst_party else R.drawable.r_mst_cheer),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-            )
-        } else if (quick) {
-            var frame by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    delay(450)
-                    frame = !frame
+                Image(
+                    painter = painterResource(if (frame) R.drawable.r_mst_party else R.drawable.r_mst_cheer),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                )
+            } else if (quick) {
+                var frame by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        delay(450)
+                        frame = !frame
+                    }
                 }
-            }
-            Image(
-                painter = painterResource(if (frame) R.drawable.r_mst_hysteric else R.drawable.r_mst_kiki),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-            )
-        } else if (sleepOn) {
-            // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen
-            var say by remember { mutableStateOf<String?>(null) }
-            // the bubble lives in its own reserved strip above the dragon (an offset bubble was clipped by the card)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(modifier = Modifier.height(30.dp), contentAlignment = Alignment.BottomCenter) {
-                    say?.let {
-                        androidx.compose.material3.Surface(
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                            color = androidx.compose.ui.graphics.Color.White,
-                            shadowElevation = 2.dp,
-                        ) {
-                            androidx.compose.material3.Text(
-                                text = it,
-                                color = androidx.compose.ui.graphics.Color(0xFF222222),
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
+                Image(
+                    painter = painterResource(if (frame) R.drawable.r_mst_hysteric else R.drawable.r_mst_kiki),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                )
+            } else if (sleepOn) {
+                // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen
+                var say by remember { mutableStateOf<String?>(null) }
+                // the bubble lives in its own reserved strip above the dragon (an offset bubble was clipped by the card)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.height(30.dp), contentAlignment = Alignment.BottomCenter) {
+                        say?.let {
+                            androidx.compose.material3.Surface(
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                color = androidx.compose.ui.graphics.Color.White,
+                                shadowElevation = 2.dp,
+                            ) {
+                                androidx.compose.material3.Text(
+                                    text = it,
+                                    color = androidx.compose.ui.graphics.Color(0xFF222222),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                )
+                            }
                         }
                     }
+                    AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64; onSay = { say = it } } })
                 }
-                AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64; onSay = { say = it } } })
+            } else if (floatOn) {
+                // text is after the dragon in the row: it points toward it (right in LTR, left in RTL)
+                val textOnRight = LocalLayoutDirection.current == LayoutDirection.Ltr
+                AndroidView(
+                    factory = { ctx ->
+                        RFloatDragonView(ctx).apply {
+                            sizeDp = 64
+                            pointing = true
+                            hammer = runCatching { Injekt.get<PreferencesHelper>().rHammerMode().get() }.getOrDefault(false)
+                        }
+                    },
+                    update = { it.pointRight = textOnRight },
+                )
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.r_mascot_happy),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                )
             }
-        } else if (floatOn) {
-            // text is after the dragon in the row: it points toward it (right in LTR, left in RTL)
-            val textOnRight = LocalLayoutDirection.current == LayoutDirection.Ltr
-            AndroidView(
-                factory = { ctx ->
-                    RFloatDragonView(ctx).apply {
-                        sizeDp = 64
-                        pointing = true
-                        hammer = runCatching { Injekt.get<PreferencesHelper>().rHammerMode().get() }.getOrDefault(false)
-                    }
-                },
-                update = { it.pointRight = textOnRight },
-            )
-        } else {
-            Image(
-                painter = painterResource(R.drawable.r_mascot_happy),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-            )
+            RDragonItemOverlay(rPrefs, rTick, rMenu, onToggle = { rMenu = !rMenu }, onChanged = { rTick++ }, onDismiss = { rMenu = false })
         }
         Spacer(Modifier.width(12.dp))
         Column {
@@ -470,18 +478,18 @@ private fun RComboLines() {
 }
 
 /**
- * Small badges at the end of the card (owner 1 Dec): combo-protection shield with a tiny bubble above it counting down the time left
- * before the combo breaks, and under it the XP booster coin. The booster time shows ONLY when the coin is tapped; while the booster
- * works a green "+XP" (what it added) sits under the coin.
+ * Effect markers ON the dragon + the tap menu (owner 1 Dec): a switched-on combo protection shows a small shield at his side, an active
+ * XP booster shows the lightning coin above him. Tapping him opens a small bubble with what was bought in the shop; tap an item to switch it on.
  */
 @Composable
-private fun RComboBadges() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { Injekt.get<PreferencesHelper>() }
-    val xp = eu.kanade.tachiyomi.util.RXp
-    val combo = xp.lastCombo
-    val shields = runCatching { prefs.rComboShields().get() }.getOrDefault(0)
-    val showShield = xp.lastGain > 0 && combo >= 2 && (shields > 0 || xp.lastShieldUsed)
+private fun BoxScope.RDragonItemOverlay(
+    prefs: PreferencesHelper,
+    tick: Int,
+    menu: Boolean,
+    onToggle: () -> Unit,
+    onChanged: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -489,26 +497,86 @@ private fun RComboBadges() {
             delay(1000)
         }
     }
-    val boostLeft = runCatching { prefs.rBoostUntil().get() - now }.getOrDefault(0L)
+    @Suppress("UNUSED_VARIABLE") val t = tick
+    val shields = prefs.rComboShields().get()
+    val armed = prefs.rShieldArmed().get() && shields > 0
+    val boostStock = prefs.rBoostStock().get()
+    val boostLeft = prefs.rBoostUntil().get() - now
     val boostOn = boostLeft > 0
-    if (!showShield && !boostOn) return
-    var showTime by remember { mutableStateOf(false) }
-    LaunchedEffect(showTime) {
-        if (showTime) {
-            delay(4000)
-            showTime = false
+    // transparent layer over the dragon that takes the tap
+    Box(modifier = Modifier.matchParentSize().clickable { onToggle() })
+    if (armed) Image(painter = painterResource(R.drawable.r_cb_shield_on), contentDescription = null, modifier = Modifier.size(22.dp).align(Alignment.BottomEnd))
+    if (boostOn) Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(20.dp).align(Alignment.TopEnd))
+    if (menu) {
+        androidx.compose.ui.window.Popup(
+            alignment = Alignment.TopCenter,
+            offset = androidx.compose.ui.unit.IntOffset(0, -140),
+            onDismissRequest = onDismiss,
+        ) {
+            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = androidx.compose.ui.graphics.Color.White, shadowElevation = 4.dp) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (shields <= 0 && boostStock <= 0 && !boostOn) {
+                        Text(text = "مفيش حاجة في الشنطة، اشتري من الشوب", color = androidx.compose.ui.graphics.Color(0xFF222222), fontSize = 12.sp)
+                    }
+                    if (shields > 0) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable {
+                                if (eu.kanade.tachiyomi.util.RShop.armShield(prefs)) onChanged()
+                                onDismiss()
+                            }.padding(horizontal = 6.dp),
+                        ) {
+                            Image(painter = painterResource(R.drawable.r_cb_shield_on), contentDescription = null, modifier = Modifier.size(34.dp))
+                            Text(text = if (armed) "شغّالة" else "×$shields", fontSize = 11.sp, color = androidx.compose.ui.graphics.Color(0xFF1565C0))
+                        }
+                    }
+                    if (boostStock > 0 || boostOn) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable {
+                                if (eu.kanade.tachiyomi.util.RShop.activateBoost(prefs)) onChanged()
+                                onDismiss()
+                            }.padding(horizontal = 6.dp),
+                        ) {
+                            Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(34.dp))
+                            // the time left shows only here, when the coin is looked at
+                            Text(
+                                text = (if (boostOn) fmtClock(boostLeft) else "") + (if (boostStock > 0) (if (boostOn) " · " else "") + "×$boostStock" else ""),
+                                fontSize = 11.sp,
+                                color = androidx.compose.ui.graphics.Color(0xFFB8860B),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+/** End of the card: a tiny bubble with an arrow counting down the combo time while a protection is on; a green "+XP" = what the booster added. */
+@Composable
+private fun RComboBadges() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { Injekt.get<PreferencesHelper>() }
+    val xp = eu.kanade.tachiyomi.util.RXp
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    val armed = prefs.rShieldArmed().get() && prefs.rComboShields().get() > 0
+    val showShield = xp.lastGain > 0 && xp.lastCombo >= 2 && (armed || xp.lastShieldUsed)
+    val showPlus = xp.lastBoosted && xp.lastGain > 0
+    if (!showShield && !showPlus) return
     Spacer(Modifier.width(10.dp))
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (showShield) {
             val left = remember(now) { xp.comboRemainingMs(ctx) }
-            androidx.compose.material3.Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                color = androidx.compose.ui.graphics.Color.White,
-            ) {
+            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), color = androidx.compose.ui.graphics.Color.White) {
                 Text(
-                    text = if (xp.lastShieldUsed && left > 25 * 60_000L) "×$shields" else fmtClock(left),
+                    text = fmtClock(left),
                     color = androidx.compose.ui.graphics.Color(0xFF222222),
                     fontSize = 9.sp,
                     maxLines = 1,
@@ -527,28 +595,16 @@ private fun RComboBadges() {
             Image(
                 painter = painterResource(if (xp.lastShieldUsed) R.drawable.r_cb_shield_used else R.drawable.r_cb_shield_on),
                 contentDescription = null,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
-        if (boostOn) {
-            if (showShield) Spacer(Modifier.height(4.dp))
-            Image(
-                painter = painterResource(R.drawable.r_cb_boost),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(26.dp)
-                    .clickable { showTime = !showTime },
+        if (showPlus) {
+            Text(
+                text = "+${eu.kanade.tachiyomi.util.RDragonLevel.compact(xp.lastComboPart)} ⚡",
+                fontSize = 10.sp,
+                color = androidx.compose.ui.graphics.Color(0xFF8BC34A),
+                maxLines = 1,
             )
-            if (showTime) {
-                Text(text = fmtClock(boostLeft), fontSize = 10.sp, color = androidx.compose.ui.graphics.Color(0xFFFFC107), maxLines = 1)
-            } else if (xp.lastBoosted && xp.lastGain > 0) {
-                Text(
-                    text = "+${eu.kanade.tachiyomi.util.RDragonLevel.compact(xp.lastComboPart)}",
-                    fontSize = 10.sp,
-                    color = androidx.compose.ui.graphics.Color(0xFF8BC34A),
-                    maxLines = 1,
-                )
-            }
         }
     }
 }
