@@ -1,0 +1,163 @@
+package eu.kanade.tachiyomi.ui.main
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.util.storage.getUriCompat
+import eu.kanade.tachiyomi.util.system.setThemeByPref
+import uy.kohesive.injekt.injectLazy
+import yokai.presentation.theme.YokaiTheme
+import java.io.File
+
+/**
+ * R (owner 1 Dec): the in-app "What's new" list (opened from the update sheet and from About, instead of the GitHub page).
+ * Every new thing of the build has a mark the owner taps: ⬜ not tried -> ✅ works -> ❌ does not work. The share button at the top
+ * writes the list with the marks to a text file and shares it, so he can send it back.
+ */
+class RWhatsNewActivity : AppCompatActivity() {
+    private val preferences: PreferencesHelper by injectLazy()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setThemeByPref(preferences)
+        val sp = getSharedPreferences("r_whatsnew", Context.MODE_PRIVATE)
+        setContent {
+            val marks = remember { mutableStateMapOf<String, Int>().apply { RWhatsNew.items.forEach { put(it.id, sp.getInt(it.id, 0)) } } }
+            YokaiTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Column(modifier = Modifier.statusBarsPadding()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("←", fontSize = 26.sp, modifier = Modifier.clickable { finish() }.padding(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("الجديد في التحديث", style = MaterialTheme.typography.titleLarge)
+                                Text("النسخة ${BuildConfig.VERSION_NAME} · اضغط على العلامة: ⬜ ← ✅ ← ❌", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text("📤", fontSize = 24.sp, modifier = Modifier.clickable { share(marks) }.padding(12.dp))
+                        }
+                        HorizontalDivider()
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(RWhatsNew.items, key = { it.id }) { item ->
+                                val m = marks[item.id] ?: 0
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            val next = (m + 1) % 3
+                                            marks[item.id] = next
+                                            sp.edit().putInt(item.id, next).apply()
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Text(RWhatsNew.mark(m), fontSize = 26.sp)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Writes the list with the marks to a text file and shares it. */
+    private fun share(marks: Map<String, Int>) {
+        runCatching {
+            val file = File(cacheDir, "yokai_whatsnew_${BuildConfig.VERSION_NAME}.txt")
+            file.writeText(RWhatsNew.report(BuildConfig.VERSION_NAME, marks))
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, file.getUriCompat(this@RWhatsNewActivity))
+                putExtra(Intent.EXTRA_SUBJECT, "Yokai R - الجديد ${BuildConfig.VERSION_NAME}")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, "ابعت التقرير"))
+        }
+    }
+
+    companion object {
+        fun open(context: Context) {
+            context.startActivity(Intent(context, RWhatsNewActivity::class.java))
+        }
+    }
+}
+
+/** The things added since the last tested build. Add a line for every new feature; the marks are kept per id. */
+object RWhatsNew {
+    data class Item(val id: String, val title: String, val detail: String)
+
+    val items = listOf(
+        Item("bag", "الشنطة", "في كارت بين الفصول: امسك التنين ولفّه يمين أو شمال فيعرض ضهره بالشنطة. اضغط على الشنطة تفتح وتطلع فقاعة بحاجاتك."),
+        Item("bag_sound", "صوت فتح وقفل الشنطة", "خشخشة وطقة إبزيم عند الفتح، وطقة وخبطة هادية عند القفل."),
+        Item("bag_items", "حماية الكومبو ومضاعف XP من الشنطة", "اللي بتشتريه من الشوب بيروح الشنطة وتفعّله إنت بإيدك: الدرع بيظهر جنب التنين، والصاعقة فوقه."),
+        Item("combo_card", "كارت نهاية الفصل بنفس الحجم", "+XP وسطر الكومبو بس، وفقاعة عدّاد وقت الكومبو فوق الدرع، و +XP بالأخضر للمضاعف."),
+        Item("whatsnew", "قائمة الجديد دي", "زرار «الجديد» بيفتح القائمة دي بدل صفحة جيت هاب، وزرار المشاركة بيطلّع التقرير كملف."),
+        Item("tea_walk", "الشاي: يخلص ويروح يجيب غيره", "الكباية بتفضي، يقول جملة ويمشي من جنب، ويرجع بكباية تانية (ويزن عليك لو فضلت واقف)."),
+        Item("talk_sound", "صوت كلام التنين", "نغمة صغيرة مع كل حرف في فقاعات التنين (بين الشباتر والمعلّق)."),
+        Item("tap_chapter", "اضغط على الفصل المنتهي", "في الكارت، الضغط على الفصل اللي خلص بيفتح قائمة الفصول."),
+        Item("hang", "التنين المعلّق من فوق", "بينزل من أعلى الشاشة في القارئ بحجم التنين الصغير، وبيسأل سؤال."),
+        Item("reactions", "التنين نفسه بيتفاعل", "غضب وتشجيع بدل الملصقات الكبيرة، و17 ستيكر بالشكل الجديد."),
+        Item("sleep_art", "نوم بين الشباتر بالرسم الجديد", "طاقية، تثاؤب، بطانية، نوم تحت البطانية."),
+        Item("home_bed", "سرير الشاشة الرئيسية الجديد", "سرير بلحاف كاروهات وطاقية النجوم، وزيزز وفقاعة وهو نايم."),
+        Item("no_fall", "التنين ما بيقعش أول ما التطبيق يفتح", "بيظهر ثابت، والسقطة بقت خيار في الإعدادات > R."),
+        Item("page_banner", "ضيف الصفحة كبانر", "من قائمة الصفحة في القارئ: «إضافة كبانر» تحط الصفحة في بانرات الملف الشخصي."),
+    )
+
+    fun mark(m: Int) = when (m) {
+        1 -> "✅"
+        2 -> "❌"
+        else -> "⬜"
+    }
+
+    fun report(version: String, marks: Map<String, Int>): String = buildString {
+        appendLine("Yokai R - تقرير الجديد - النسخة $version")
+        appendLine("✅ اشتغل · ❌ ما اشتغلش · ⬜ ما جرّبتوش")
+        appendLine()
+        items.forEach { appendLine("${mark(marks[it.id] ?: 0)} [${it.id}] ${it.title}") }
+        val bad = items.filter { (marks[it.id] ?: 0) == 2 }
+        if (bad.isNotEmpty()) {
+            appendLine()
+            appendLine("اللي ما اشتغلش:")
+            bad.forEach { appendLine("- [${it.id}] ${it.title}: ${it.detail}") }
+        }
+    }
+}

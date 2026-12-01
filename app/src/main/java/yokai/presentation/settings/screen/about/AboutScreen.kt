@@ -130,7 +130,7 @@ class AboutScreen : Screen() {
                         TextPreferenceWidget(
                             title = stringResource(MR.strings.whats_new_this_release),
                             onPreferenceClick = {
-                                context.openInBrowser(if (BuildConfig.DEBUG) SOURCE_URL else RELEASE_URL)
+                                eu.kanade.tachiyomi.ui.main.RWhatsNewActivity.open(context)
                             },
                         )
                     }

@@ -1638,17 +1638,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         showDivider = true,
         selectedId = 0,
         onMenuItemClicked = { _, item ->
-            if (item == 0) {
-                try {
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        RELEASE_URL.toUri(),
-                    )
-                    startActivity(intent)
-                } catch (e: Throwable) {
-                    toast(e.message)
-                }
-            }
+            // R (owner 1 Dec): the in-app list with ✅/❌ marks and a share button, NOT the GitHub page
+            if (item == 0) RWhatsNewActivity.open(this)
             true
         },
     )
