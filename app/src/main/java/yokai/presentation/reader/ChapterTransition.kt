@@ -431,58 +431,125 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 text = "قعدت ${formatReadTime(millis)} في الفصل ده",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            // R (owner 1 Dec): everything about the combo is WRITTEN here beside the dragon (his bubble only holds his own words)
+            // R (owner 1 Dec): combo text is WRITTEN here beside the dragon (his bubble only holds his own words); kept to the same card size
             RComboLines()
         }
+        RComboBadges()
     }
 }
 
-/** Combo / shield / booster lines of the end-of-chapter card. Shown only when this chapter really gave XP. */
+private fun fmtClock(ms: Long): String {
+    val s = ms / 1000
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+}
+
+/** Two short lines under the read time: the XP of this chapter and the combo. Everything else lives in the small badges. */
 @Composable
 private fun RComboLines() {
     val xp = eu.kanade.tachiyomi.util.RXp
     val gain = xp.lastGain
     if (gain <= 0) return
-    val prefs = remember { Injekt.get<PreferencesHelper>() }
-    val compact = { v: Long -> eu.kanade.tachiyomi.util.RDragonLevel.compact(v) }
     val combo = xp.lastCombo
-    val boosted = xp.lastBoosted
-    val base = eu.kanade.tachiyomi.util.RDragonLevel.XP_PER_CHAPTER.toLong()
-    val green = androidx.compose.ui.graphics.Color(0xFF8BC34A)
-    val orange = androidx.compose.ui.graphics.Color(0xFFFF9800)
-    val gold = androidx.compose.ui.graphics.Color(0xFFFFC107)
-    val blue = androidx.compose.ui.graphics.Color(0xFF64B5F6)
-    // 1) the total of this chapter
-    Text(text = "+${compact(gain)} XP", style = MaterialTheme.typography.titleMedium, color = green)
-    // 2) the combo: how many in a row and what it multiplies
+    Text(
+        text = "+${eu.kanade.tachiyomi.util.RDragonLevel.compact(gain)} XP",
+        style = MaterialTheme.typography.bodyMedium,
+        color = androidx.compose.ui.graphics.Color(0xFF8BC34A),
+    )
     if (combo >= 2) {
-        val plural = if (combo in 3..10) "فصول" else "فصل"
-        Text(text = "🔥 كومبو ×${compact(eu.kanade.tachiyomi.util.RXp.multiplier(combo).toLong())} · $combo $plural ورا بعض", style = MaterialTheme.typography.bodyMedium, color = orange)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painter = painterResource(R.drawable.r_cb_combo), contentDescription = null, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
+            val plural = if (combo in 3..10) "فصول" else "فصل"
+            Text(
+                text = "كومبو ×${eu.kanade.tachiyomi.util.RDragonLevel.compact(xp.multiplier(combo).toLong())} · $combo $plural",
+                style = MaterialTheme.typography.bodySmall,
+                color = androidx.compose.ui.graphics.Color(0xFFFF9800),
+            )
+        }
     }
-    // 3) the booster: shown only while it is active, with what it gives vs what the combo gives
-    if (boosted) {
-        val comboAdds = (xp.lastComboPart - base).coerceAtLeast(0L)
-        val boostAdds = xp.lastComboPart // x2 adds as much as the pre-booster gain
-        Text(text = "⚡ مضاعف XP شغّال: +${compact(boostAdds)}", style = MaterialTheme.typography.bodyMedium, color = gold)
-        Text(
-            text = "الأساس ${compact(base)}" + (if (comboAdds > 0) " · الكومبو +${compact(comboAdds)}" else "") + " · المضاعف +${compact(boostAdds)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = gold.copy(alpha = 0.8f),
-        )
-    } else if (combo >= 2) {
-        Text(text = "الأساس ${compact(base)} · الكومبو +${compact((xp.lastComboPart - base).coerceAtLeast(0L))}", style = MaterialTheme.typography.bodySmall, color = orange.copy(alpha = 0.8f))
-    }
-    // 4) the next chapter, if the combo goes on
-    if (combo >= 2) {
-        val next = xp.gainFor(combo + 1) * (if (boosted) 2L else 1L)
-        Text(text = "الفصل الجاي = ${compact(next)} XP", style = MaterialTheme.typography.bodySmall, color = green.copy(alpha = 0.85f))
-    }
-    // 5) the shield: it just saved the combo / how many are left
+}
+
+/**
+ * Small badges at the end of the card (owner 1 Dec): combo-protection shield with a tiny bubble above it counting down the time left
+ * before the combo breaks, and under it the XP booster coin. The booster time shows ONLY when the coin is tapped; while the booster
+ * works a green "+XP" (what it added) sits under the coin.
+ */
+@Composable
+private fun RComboBadges() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { Injekt.get<PreferencesHelper>() }
+    val xp = eu.kanade.tachiyomi.util.RXp
+    val combo = xp.lastCombo
     val shields = runCatching { prefs.rComboShields().get() }.getOrDefault(0)
-    if (xp.lastShieldUsed) {
-        Text(text = "🛡 حماية الكومبو أنقذت الكومبو" + if (shields > 0) " · فاضل $shields" else "", style = MaterialTheme.typography.bodyMedium, color = blue)
-    } else if (shields > 0 && combo >= 2) {
-        Text(text = "🛡 حماية الكومبو شغّالة · فاضل $shields", style = MaterialTheme.typography.bodyMedium, color = blue)
+    val showShield = xp.lastGain > 0 && combo >= 2 && (shields > 0 || xp.lastShieldUsed)
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    val boostLeft = runCatching { prefs.rBoostUntil().get() - now }.getOrDefault(0L)
+    val boostOn = boostLeft > 0
+    if (!showShield && !boostOn) return
+    var showTime by remember { mutableStateOf(false) }
+    LaunchedEffect(showTime) {
+        if (showTime) {
+            delay(4000)
+            showTime = false
+        }
+    }
+    Spacer(Modifier.width(10.dp))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (showShield) {
+            val left = remember(now) { xp.comboRemainingMs(ctx) }
+            androidx.compose.material3.Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                color = androidx.compose.ui.graphics.Color.White,
+            ) {
+                Text(
+                    text = if (xp.lastShieldUsed && left > 25 * 60_000L) "×$shields" else fmtClock(left),
+                    color = androidx.compose.ui.graphics.Color(0xFF222222),
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
+            androidx.compose.foundation.Canvas(modifier = Modifier.size(width = 8.dp, height = 4.dp)) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width / 2f, size.height)
+                    close()
+                }
+                drawPath(path, androidx.compose.ui.graphics.Color.White)
+            }
+            Image(
+                painter = painterResource(if (xp.lastShieldUsed) R.drawable.r_cb_shield_used else R.drawable.r_cb_shield_on),
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        if (boostOn) {
+            if (showShield) Spacer(Modifier.height(4.dp))
+            Image(
+                painter = painterResource(R.drawable.r_cb_boost),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(26.dp)
+                    .clickable { showTime = !showTime },
+            )
+            if (showTime) {
+                Text(text = fmtClock(boostLeft), fontSize = 10.sp, color = androidx.compose.ui.graphics.Color(0xFFFFC107), maxLines = 1)
+            } else if (xp.lastBoosted && xp.lastGain > 0) {
+                Text(
+                    text = "+${eu.kanade.tachiyomi.util.RDragonLevel.compact(xp.lastComboPart)}",
+                    fontSize = 10.sp,
+                    color = androidx.compose.ui.graphics.Color(0xFF8BC34A),
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

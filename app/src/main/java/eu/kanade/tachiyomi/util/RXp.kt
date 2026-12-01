@@ -87,6 +87,14 @@ object RXp {
         }
     }
 
+    /** Time left before the running combo breaks (30 min after the last finished chapter); 0 when there is no combo. */
+    fun comboRemainingMs(context: Context): Long {
+        val sp = context.getSharedPreferences("r_xp", Context.MODE_PRIVATE)
+        val last = sp.getLong("last", 0L)
+        if (last <= 0L || sp.getInt("count", 0) <= 0) return 0L
+        return (SESSION_GAP_MS - (System.currentTimeMillis() - last)).coerceAtLeast(0L)
+    }
+
     /** Call once when a chapter becomes read (it was not read before). Returns the xp gained. */
     fun onChapterRead(context: Context, prefs: PreferencesHelper = Injekt.get()): Long {
         val sp = context.getSharedPreferences("r_xp", Context.MODE_PRIVATE)
