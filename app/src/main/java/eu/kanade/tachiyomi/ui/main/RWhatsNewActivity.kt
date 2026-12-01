@@ -18,12 +18,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +58,8 @@ class RWhatsNewActivity : AppCompatActivity() {
         val sp = getSharedPreferences("r_whatsnew", Context.MODE_PRIVATE)
         setContent {
             val marks = remember { mutableStateMapOf<String, Int>().apply { RWhatsNew.items.forEach { put(it.id, sp.getInt(it.id, 0)) } } }
+            val notes = remember { mutableStateMapOf<String, String>().apply { RWhatsNew.items.forEach { put(it.id, sp.getString("note_" + it.id, "") ?: "") } } }
+            var noteFor by remember { mutableStateOf<RWhatsNew.Item?>(null) }
             YokaiTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(modifier = Modifier.statusBarsPadding()) {
@@ -69,7 +76,10 @@ class RWhatsNewActivity : AppCompatActivity() {
                         }
                         HorizontalDivider()
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(RWhatsNew.items, key = { it.id }) { item ->
+                            val newOnes = RWhatsNew.items.filter { !it.old }
+                            val oldOnes = RWhatsNew.items.filter { it.old }
+                            item(key = "h_new") { SectionHeader("جديد لسه ما اتجرّبش: اضغط ✅ لو اشتغل أو ❌ لو لا") }
+                            items(newOnes, key = { it.id }) { item ->
                                 val m = marks[item.id] ?: 0
                                 Row(
                                     modifier = Modifier
@@ -84,26 +94,77 @@ class RWhatsNewActivity : AppCompatActivity() {
                                 ) {
                                     Text(RWhatsNew.mark(m), fontSize = 26.sp)
                                     Spacer(Modifier.width(12.dp))
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                         Spacer(Modifier.height(2.dp))
                                         Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        val note = notes[item.id].orEmpty()
+                                        if (note.isNotBlank()) Text("📝 $note", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFC107))
                                     }
+                                    Text("📝", fontSize = 22.sp, modifier = Modifier.clickable { noteFor = item }.padding(8.dp))
+                                }
+                                HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
+                            }
+                            item(key = "h_old") { SectionHeader("قديم اتجرّب قبل كده: اتصلّح ولا لسه؟ (✅ اتصلّح · ❌ لسه فيه مشكلة)") }
+                            items(oldOnes, key = { it.id }) { item ->
+                                val m = marks[item.id] ?: 0
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            val next = (m + 1) % 3
+                                            marks[item.id] = next
+                                            sp.edit().putInt(item.id, next).apply()
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Text(RWhatsNew.mark(m), fontSize = 26.sp)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        val note = notes[item.id].orEmpty()
+                                        if (note.isNotBlank()) Text("📝 $note", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFC107))
+                                    }
+                                    Text("📝", fontSize = 22.sp, modifier = Modifier.clickable { noteFor = item }.padding(8.dp))
                                 }
                                 HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
                             }
                         }
+                    }
+                    noteFor?.let { target ->
+                        var text by remember(target.id) { mutableStateOf(notes[target.id].orEmpty()) }
+                        AlertDialog(
+                            onDismissRequest = { noteFor = null },
+                            title = { Text(target.title) },
+                            text = { OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("ملاحظتك") }, modifier = Modifier.fillMaxWidth()) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    notes[target.id] = text
+                                    sp.edit().putString("note_" + target.id, text).apply()
+                                    noteFor = null
+                                }) { Text("حفظ") }
+                            },
+                            dismissButton = { TextButton(onClick = { noteFor = null }) { Text("إلغاء") } },
+                        )
                     }
                 }
             }
         }
     }
 
+    private fun notesNow(): Map<String, String> {
+        val sp = getSharedPreferences("r_whatsnew", Context.MODE_PRIVATE)
+        return RWhatsNew.items.associate { it.id to (sp.getString("note_" + it.id, "") ?: "") }
+    }
+
     /** Writes the list with the marks to a text file and shares it. */
     private fun share(marks: Map<String, Int>) {
         runCatching {
             val file = File(cacheDir, "yokai_whatsnew_${BuildConfig.VERSION_NAME}.txt")
-            file.writeText(RWhatsNew.report(BuildConfig.VERSION_NAME, marks))
+            file.writeText(RWhatsNew.report(BuildConfig.VERSION_NAME, marks, notesNow()))
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, file.getUriCompat(this@RWhatsNewActivity))
@@ -121,9 +182,19 @@ class RWhatsNewActivity : AppCompatActivity() {
     }
 }
 
+@androidx.compose.runtime.Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+    )
+}
+
 /** The things added since the last tested build. Add a line for every new feature; the marks are kept per id. */
 object RWhatsNew {
-    data class Item(val id: String, val title: String, val detail: String)
+    data class Item(val id: String, val title: String, val detail: String, val old: Boolean = false)
 
     val items = listOf(
         Item("bag", "الشنطة", "في كارت بين الفصول: امسك التنين ولفّه يمين أو شمال فيعرض ضهره بالشنطة. اضغط على الشنطة تفتح وتطلع فقاعة بحاجاتك."),
@@ -140,6 +211,14 @@ object RWhatsNew {
         Item("home_bed", "سرير الشاشة الرئيسية الجديد", "سرير بلحاف كاروهات وطاقية النجوم، وزيزز وفقاعة وهو نايم."),
         Item("no_fall", "التنين ما بيقعش أول ما التطبيق يفتح", "بيظهر ثابت، والسقطة بقت خيار في الإعدادات > R."),
         Item("page_banner", "ضيف الصفحة كبانر", "من قائمة الصفحة في القارئ: «إضافة كبانر» تحط الصفحة في بانرات الملف الشخصي."),
+        // old features the owner already tried: is it fixed now?
+        Item("o_swipe_chapters", "سحب لفوق في القارئ يفتح الشباتر", "السحب لأعلى من شريط الأدوات يفتح قائمة الفصول القديمة.", old = true),
+        Item("o_brightness", "السطوع لآخره", "مفتاح السطوع في شريط الأدوات وأقصى سطوع.", old = true),
+        Item("o_chest", "صندوق النهارده (7 أيام)", "الصندوق اليومي وسلسلة الأيام السبعة.", old = true),
+        Item("o_shop", "الشوب بالأيقونات والإطارات", "الشوب بعد التعديل: أيقونات ثابتة وكروت.", old = true),
+        Item("o_profile_split", "فصل الملف الشخصي عن الإحصائيات", "تبويبات الملف الشخصي والإحصائيات والإنجازات والمستوى والتلبيس والشوب.", old = true),
+        Item("o_xp_counter", "عدّاد XP والعملات", "العدّاد في القارئ والملف الشخصي بالأرقام كاملة وعملة كل 1000 XP.", old = true),
+        Item("o_lists_speed", "سرعة التحديثات والتحميلات والسجل", "ما بقتش تهنج وانت بتسكرول.", old = true),
     )
 
     fun mark(m: Int) = when (m) {
@@ -148,11 +227,14 @@ object RWhatsNew {
         else -> "⬜"
     }
 
-    fun report(version: String, marks: Map<String, Int>): String = buildString {
+    fun report(version: String, marks: Map<String, Int>, notes: Map<String, String> = emptyMap()): String = buildString {
         appendLine("Yokai R - تقرير الجديد - النسخة $version")
         appendLine("✅ اشتغل · ❌ ما اشتغلش · ⬜ ما جرّبتوش")
         appendLine()
-        items.forEach { appendLine("${mark(marks[it.id] ?: 0)} [${it.id}] ${it.title}") }
+        appendLine("== جديد ==")
+        items.filter { !it.old }.forEach { appendLine("${mark(marks[it.id] ?: 0)} [${it.id}] ${it.title}" + (notes[it.id]?.takeIf { n -> n.isNotBlank() }?.let { n -> "  -- ملاحظة: $n" } ?: "")) }
+        appendLine("== قديم (اتجرّب قبل كده) ==")
+        items.filter { it.old }.forEach { appendLine("${mark(marks[it.id] ?: 0)} [${it.id}] ${it.title}" + (notes[it.id]?.takeIf { n -> n.isNotBlank() }?.let { n -> "  -- ملاحظة: $n" } ?: "")) }
         val bad = items.filter { (marks[it.id] ?: 0) == 2 }
         if (bad.isNotEmpty()) {
             appendLine()

@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-168 — What's new list: in the 3-dots menu, old items, notes (Claude, 1 Dec)
+Owner 1 Dec: the list must be in the top-right 3-dots menu (`OverflowDialog`): there is now a row "الجديد والتجارب" (reuses the hidden `hide_lists_item` view) that opens `RWhatsNewActivity`. The list has 2 sections: NEW (not tried yet: ✅ works / ❌ does not) and OLD (already tried before: fixed ✅ / still broken ❌) - `RWhatsNew.Item(old = true)`; I (Claude) write the entries, the owner marks them. Each row has a 📝 button for a NOTE (stored `note_<id>` in `r_whatsnew`), the 📤 report file includes sections, marks and notes. Still also in About and Settings > R. When a build is tested: move the new items to old (`old = true`) and add the next build's items.
+
 ### NEWEST-167 — the What's new list can be reopened any time (Claude, 1 Dec)
 Reachable from: About > "What's new" (`AboutScreen`, was the GitHub page) and NEW Settings > R > "عام" > "الجديد في التحديث" (first row of `SettingsRController`). The after-update sheet shows only once per version. The marks are saved, so reopening keeps them. Not built yet (code added after build 46632615259).
 

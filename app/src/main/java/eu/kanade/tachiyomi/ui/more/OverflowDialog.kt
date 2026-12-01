@@ -163,6 +163,14 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
 
         // R: the hidden-files vault moved to the library's filter sheet (RVault); this old row stays hidden
         binding.hideListsItem.isVisible = false
+        // R (owner 1 Dec): the 3-dots menu has the "what's new / tests" list (tick ✅ / ❌, notes, share as a file)
+        binding.hideListsItem.text = "الجديد والتجارب"
+        binding.hideListsItem.setIcon(R.drawable.ic_new_releases_outline_24dp)
+        binding.hideListsItem.isVisible = true
+        binding.hideListsItem.setOnClickListener {
+            eu.kanade.tachiyomi.ui.main.RWhatsNewActivity.open(context)
+            dismiss()
+        }
 
         binding.overflowCardView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = activity.toolbarHeight - 2.dpToPx
