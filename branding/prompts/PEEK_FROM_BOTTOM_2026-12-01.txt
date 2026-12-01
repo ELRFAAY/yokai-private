@@ -1,0 +1,11 @@
+SHEET B - the little cobra PEEKING up from the BOTTOM edge of a phone screen (reading mode). Tap on him = he bonks his head and sinks back down.
+New-look sticker style (round hood with dark crest, big green eyes, thick clean dark outline) exactly like the attached reference, same small dragon size/design.
+
+ONE image, 6 cells: 3 columns x 2 rows, left-to-right, top-to-bottom. Plain flat grey background (#C8C8C8) everywhere incl. the gaps. No white gutters, no text/numbers/labels. 8% margin at the top and sides.
+The BOTTOM edge of every cell is the screen edge: his body is cut by that edge (nothing drawn below it, no floor, no line, no shadow, no bubble). Same size and same horizontal position in all cells:
+1. just rising: only the top of the hood and the eyes above the edge, eyes looking sideways
+2. peeking: head and both hands gripping the edge, happy sneaky smile
+3. curious: head up a bit higher, looking left then right, one eyebrow up
+4. BONK (he was tapped): head hit something above, eyes shut tight, small stars and a red bump on the hood
+5. dizzy: rubbing the bump with one hand, tongue out, spiral eyes
+6. sinking back down: only eyes above the edge, annoyed half-closed eyes, hands slipping down

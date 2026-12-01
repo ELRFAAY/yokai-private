@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-171 — peek-from-bottom dragon (owner idea, Claude 1 Dec)
+Owner: besides hanging from the top, the dragon can peek up from the BOTTOM edge while reading; if the owner taps him he bonks his head (stars, bump) and sinks back down. Prompt for the sheet: `branding/prompts/PEEK_FROM_BOTTOM_2026-12-01.txt` (6 cells). Code TODO when the sheet arrives: cut to `r_peek_0..5`, `RReactions.peekMaybe` from `ReaderActivity` (bottom-anchored overlay, tap = frames 4,5,6 + talking blip + sink), same limits as the hang (6 h, random). Not coded yet.
+
 ### NEWEST-170 — hanging dragon: only in the READER, new art needed (Claude, 1 Dec)
 Owner: the hanging dragon must NOT show on the main screen, only while reading, and the current `r_hang` picture (shocked face, leftover line) is ugly: he wants the same new-look little dragon hanging from the top edge of the screen. Code: `RReactions.hangMaybe` is now called from `ReaderActivity.onResume` (not `MainActivity`), delayed 45-150 s, max once per 6 h, 1 in 3. The picture is still the old `r_hang.webp`: NEXT = owner sends the new hang sheet (prompt given in chat: 6 cells: hang idle smiling, curious look down, asking, pulled (stretched, annoyed), pouting, climbing up) -> cut into `r_hang_0..5` and animate them in `RReactions.hang`. Owner also mentioned something appearing "from below" after he is hanging (unclear: ask him). Not built.
 
