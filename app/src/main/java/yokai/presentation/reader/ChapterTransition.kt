@@ -1,6 +1,7 @@
 package yokai.presentation.reader
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.sign
 import kotlin.math.absoluteValue
 import androidx.compose.ui.graphics.graphicsLayer
@@ -390,7 +391,7 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                     }
                 }
                 Image(
-                    painter = painterResource(if (frame) R.drawable.r_mst_party else R.drawable.r_mst_cheer),
+                    painter = rDragonPainter(if (frame) R.drawable.r_mst_party else R.drawable.r_mst_cheer),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp),
                 )
@@ -403,7 +404,7 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                     }
                 }
                 Image(
-                    painter = painterResource(if (frame) R.drawable.r_mst_hysteric else R.drawable.r_mst_kiki),
+                    painter = rDragonPainter(if (frame) R.drawable.r_mst_hysteric else R.drawable.r_mst_kiki),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp),
                 )
@@ -460,7 +461,7 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 )
             } else {
                 Image(
-                    painter = painterResource(R.drawable.r_mascot_happy),
+                    painter = rDragonPainter(R.drawable.r_mascot_happy),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp),
                 )
@@ -502,6 +503,15 @@ private fun ReadTimeCard(readMillis: () -> Long) {
 private fun fmtClock(ms: Long): String {
     val s = ms / 1000
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+}
+
+/** A dragon frame with the equipped shop accessories drawn on it (see RAccessories). */
+@Composable
+private fun rDragonPainter(id: Int): androidx.compose.ui.graphics.painter.Painter {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val worn = remember { Injekt.get<PreferencesHelper>() }.rShopCobra().get()
+    val bmp = remember(id, worn) { eu.kanade.tachiyomi.util.RAccessories.decode(ctx, id) }
+    return if (bmp != null) androidx.compose.ui.graphics.painter.BitmapPainter(bmp.asImageBitmap()) else painterResource(id)
 }
 
 /** Two short lines under the read time: the XP of this chapter and the combo. Everything else lives in the small badges. */

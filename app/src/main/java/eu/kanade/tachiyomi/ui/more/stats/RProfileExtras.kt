@@ -139,14 +139,17 @@ object RProfileExtras {
             level <= 10 -> 3
             else -> 4
         }
-        val outfit = RShop.equippedCobraPic(prefs)
-        val name = if (outfit.isNotEmpty()) outfit else "r_cobra_pow_$stage"
+        // owner 1 Dec: no more old big outfit pictures: the power-up cobra of his level wears the equipped accessories (overlays, RAccessories)
+        val name = "r_cobra_pow_$stage"
         val rid = ctx.resources.getIdentifier(name, "drawable", ctx.packageName)
         if (rid == 0) return null
         val c = card(ctx)
         c.addView(title(ctx, "🐍 الكوبرا بتاعتك"))
         c.addView(
-            ImageView(ctx).apply { setImageResource(rid); scaleType = ImageView.ScaleType.FIT_CENTER },
+            ImageView(ctx).apply {
+                eu.kanade.tachiyomi.util.RAccessories.decode(ctx, rid)?.let { setImageBitmap(it) } ?: setImageResource(rid)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            },
             LinearLayout.LayoutParams(dp(ctx, 200f), dp(ctx, 240f)).apply { gravity = Gravity.CENTER_HORIZONTAL },
         )
         c.addView(small(ctx, if (outfit.isNotEmpty()) "لابسة حاجة من الشوب" else "مرحلة ${stage + 1} من 5 (بتكبر مع مستوى التنين)").apply { gravity = Gravity.CENTER_HORIZONTAL })

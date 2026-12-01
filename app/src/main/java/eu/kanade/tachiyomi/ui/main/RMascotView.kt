@@ -85,7 +85,7 @@ class RMascotView(context: Context) : View(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private fun load(id: Int): Bitmap? = try {
-        BitmapFactory.decodeResource(resources, id)
+        eu.kanade.tachiyomi.util.RAccessories.decode(context, id)
     } catch (e: Throwable) {
         null
     }

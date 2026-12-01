@@ -43,7 +43,7 @@ class RChapterSleepView(context: Context) : View(context) {
     }
     private val dest = RectF()
 
-    private fun bmp(id: Int): Bitmap? = cache.getOrPut(id) { runCatching { BitmapFactory.decodeResource(resources, id) }.getOrNull() }
+    private fun bmp(id: Int): Bitmap? = cache.getOrPut(id) { runCatching { eu.kanade.tachiyomi.util.RAccessories.decode(context, id) }.getOrNull() }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension((sizeDp * 1.35f * density).toInt(), (sizeDp * 1.15f * density).toInt())

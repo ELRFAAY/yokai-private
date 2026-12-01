@@ -66,6 +66,7 @@ object RShop {
 
     fun equipped(prefs: PreferencesHelper, id: String): Boolean {
         val it = item(id) ?: return false
+        if (it.group == Group.COBRA) return id in prefs.rShopCobra().get().split(',') // owner 1 Dec: hat + glasses + neck item at the same time
         return it.group != Group.BOOST && equipPref(prefs, it.group).get() == id
     }
 
@@ -122,6 +123,18 @@ object RShop {
     fun toggleEquip(prefs: PreferencesHelper, it: Item) {
         if (it.group == Group.BOOST || !owned(prefs, it.id)) return
         val p = equipPref(prefs, it.group)
+        if (it.group == Group.COBRA) {
+            // one item per slot (hat / eyes / neck / cape): equipping a new one replaces the one in the same slot, tapping it again takes it off
+            val cur = p.get().split(',').filter { c -> c.isNotBlank() }.toMutableList()
+            if (it.id in cur) cur.remove(it.id) else {
+                val slot = RAccessories.SPECS[it.id]?.slot
+                if (slot != null) cur.removeAll { c -> RAccessories.SPECS[c]?.slot == slot }
+                cur.add(it.id)
+            }
+            p.set(cur.joinToString(","))
+            RAccessories.clear()
+            return
+        }
         p.set(if (p.get() == it.id) "" else it.id)
     }
 }
