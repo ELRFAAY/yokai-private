@@ -6,6 +6,14 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-159 — where we stopped (credit at 90%) + NEXT STEPS (Claude, 1 Dec)
+All work of 1 Dec is pushed (NEWEST-150..158). Last build tested by the owner: 626c02f (before 157/158; 157+158 NOT built yet - build when he says "بيلد").
+NEXT, in this order (owner asked for the first one):
+1. COMBO PROTECTION line on the end-of-chapter card (`ChapterTransition.kt`, next to / under `ReadTimeCard`): shows the running combo and what it multiplies: e.g. "🛡 حماية الكومبو شغّالة" (when `prefs.rComboShields() > 0`, show how many shields are left; one shield keeps the combo alive once after a >30 min break, see `RXp.onChapterRead`) and "الكومبو x{RXp.multiplier(count)} - الفصل الجاي = {RXp.gainFor(count+1)} XP" (the xp doubles each chapter, see `RXp.gainFor/multiplier`). Needs `RXp.lastCombo` + `prefs.rComboShields()`; only shown when the combo is >= 2 or a shield exists. Same size rules: nothing bigger than the little dragon.
+2. Tea glass emptying gradually: owner sends the 6-cell sheet from `branding/prompts/TEA_GLASS_LEVELS_2026-12-01.txt`; cut it (like `make_redraw_round3_2026_11_30.py`) into `r_se_g0..g5` and make the drink phase of `RChapterSleepView` step through them over 10 s.
+3. Check the hang dragon / bubble / bubble sounds on the phone after the next build; heart + coffee as mascot reactions were done in NEWEST-154 (check they show on the library screen).
+4. Still open from before: Google sync steps 2-8 (waiting for the owner's Google Cloud Web client ID), 9 bead frames not used, `r_g_07`/`r_sd_6,7`/`r_se_0..2`/`r_cs_s0..s3` are unused old files (delete candidates).
+
 ### NEWEST-158 — tea walks off sideways, talking sound, tap the finished chapter (Claude, 1 Dec)
 1) `RChapterSleepView` tea cycle (16 s): walks in from a side with a new glass, drinks 10 s, says "ثواني.. هروح أعمل ريلود للشاي وأرجع" and walks off to the right / left (alternating, slide + fade, existing frames), away ~2 s, back. 2) NEW `util/RTalkSound.kt`: the mascot's blip (one per letter, 38 ms, pitched) for bubbles that appear whole: used by the sleep/tea dragon (`onSay`) and the hanging dragon; follows Settings > R mascot sound + silent mode. 3) `ChapterTransition`: tap the "المنتهى منه" chapter on the card = `ReaderActivity.openChapterList()` (expands the reader's chapter sheet) and `RXp.touch()` refreshes the combo timer (the combo only breaks after a 30 min gap, so coming back keeps it). NOT done: the glass emptying GRADUALLY while he drinks needs art (full / 3/4 / half / quarter / empty glass frames) - prompt to give the owner: `branding/prompts/TEA_GLASS_LEVELS_2026-12-01.txt`. Not built.
 
@@ -65,7 +73,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after NEWEST-151; waiting for "بيلد" to test it)
+## NOW WORKING: nobody (stopped after NEWEST-158; next = NEWEST-159 list: combo-protection line on the chapter card first)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
