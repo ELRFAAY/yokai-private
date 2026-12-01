@@ -1,0 +1,15 @@
+BACKPACK TURNTABLE (owner 1 Dec): on the between-chapters card the owner holds the little dragon and turns him left/right; he turns his BACK to the owner and shows a small BACKPACK; tapping the backpack opens the bubble with the bag items (combo protection / XP booster). Only used on that card.
+Attach as reference: R03_SC_turntable_GOOD_BACK.jpg (the turntable: front / 3-4 / side / back of the SAME cobra, use it for the angles and the back of the hood) + the new-look sticker sheet 582351 (style) + REF5 shield/boost icons (colours of the pack).
+
+Sheet of 8 stickers of the SAME small green cobra (new look: round hood with spiral pattern, big eyes, thick clean dark outline, flat 2D sticker style, SHORT wide body, light-green belly), flat plain grey background, no shadows, NO white border, no text inside. 4 x 2 grid of 8 equal cells, each centred, same size, SAME ground line and the same body size in all. A small plain caption under each: "1 (bp_0)" ... "8 (bp_7)".
+He wears a small round-cornered adventurer BACKPACK on his back: warm brown leather, a gold buckle and flap, two short straps, a small blue patch with the flame emblem of the shield icon on the flap. Small enough not to be bigger than his body. Same pack in all frames.
+1 (bp_0): FRONT view, smiling, the two straps over his shoulders (the pack is hidden behind him, only the straps and a bit of the pack edge show).
+2 (bp_1): 3/4 view turning to the right, the pack starts to appear behind his shoulder.
+3 (bp_2): SIDE view (profile facing right), the pack clearly on his back, strap visible.
+4 (bp_3): 3/4 BACK view (turned away, head still slightly turned), most of the pack visible.
+5 (bp_4): BACK view, the whole back of the hood (spiral pattern) and the closed backpack in the middle, tail curled behind.
+6 (bp_5): BACK view, the pack flap OPEN with a warm golden glow and 2 small sparkles coming out (something inside), same pose as 5.
+7 (bp_6): BACK view but he looks over his shoulder at the viewer with a cheeky smile (one eye and the snout visible), the closed pack on his back.
+8 (bp_7): the BACKPACK alone (no cobra), front-on, closed, same design, as a game icon with a thick outline.
+Rules: face/body IDENTICAL in style to the references; the pack identical in all frames; no extra limbs; only the angle changes; high resolution.
+Next account: cut like make_redraw_round5_2026_11_30.py (grid, drop captions) into `r_bp_0..6.webp` (330x372 canvas like r_sd_*, bottom aligned, ONE scale) and `r_bp_icon.webp` (256x256 centred). Code (not written yet, see NEWEST-164): on the card, a horizontal drag on the dragon scrubs the frames bp_0 -> bp_4 (drag left = the same frames mirrored); releasing past half snaps to the back view (bp_4); tap on the pack (bp_5 flashes) opens the bag bubble (`RDragonItemOverlay`); dragging back turns him to the front.
