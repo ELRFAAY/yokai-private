@@ -6,6 +6,18 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-175 — accessories must show on the little dragon EVERYWHERE: art prompt, code waits (Claude, 1 Dec)
+Owner: the profile dragon wearing the old "beads" picture (screenshot `branding/mascot-models/new-sheets-2026-12-01/S1-profile-cobra-beads-screenshot-584150.jpg`: big OLD cobra with the subha from `r_cobra_acc_beads`) must go: every equipped accessory must be drawn ON the small new dragon in the main screen and in EVERY state he appears. The old `r_cobra_acc_*` pictures are the big old cobra, so they cannot be reused. Plan: accessories drawn ALONE (overlays) + a generic `RAccessories` drawer that finds the hood in any frame from the alpha bounds. Prompt: `branding/prompts/COBRA_ACCESSORIES_OVERLAY_2026-12-01.txt` + guide image `branding/prompts/REF8_accessory_guide.jpg` (14 items). Code NOT written (needs the sheet): see the last paragraph of the prompt file. Also then change `RProfileExtras.cobraCard` to draw the equipped items on `r_cobra_pow_*`/the small dragon instead of the old picture.
+
+### NEWEST-174 — manga (i) info screen (Claude, 1 Dec)
+Owner: an (i) button in every manga: power system, maps (several side by side, the world grows), notes/text, pictures, all in the backup. Done: `ui/manga/RMangaInfoActivity.kt` (+ `RMangaInfo` store: `filesDir/r_info/<source>_<hash of url>/info.json` + picture files; maps with an editable name = "current place", tap = full screen pinch-zoom; delete buttons), menu item `action_r_info` (manga_details.xml, `ic_info_outline_24dp`) handled in `MangaDetailsController.onOptionsItemSelected`, manifest entry. Backup: `PreferenceBackupCreator` writes one base64 zip per manga folder under `R_INFO_PREFIX` ("r_backup_info:<folder>"), `PreferenceBackupRestorer` unzips it back (folder name is derived from source + url so it needs no manga lookup). NOT done: the (i) button on the library/browse cards, a pin marker drawn on the map, reordering. Not compiled, not built.
+
+### NEWEST-173 — combo kept when leaving the reader (Claude, 1 Dec)
+`ReaderActivity.onPause/onResume` call `RXp.touch` (tap the manga title and come back: combo stays within the 30 min window); `RXp.persistedCombo(context)` (from prefs) is used by `RComboLines` when the in-memory `lastCombo` was lost (reader recreated). The XP/combo lines show only when `RXp.lastGain > 0` (a chapter that already was read gives no XP, so no lines: that may be why the owner did not see them on re-read chapters). Not built.
+
+### NEWEST-172 — tea glass + hanging dragon art wired (Claude, 1 Dec, commit 4273dc1)
+Owner sheets: tea glass 584209 -> `r_se_g0..5` (full..empty, `RChapterSleepView.glassFrame`: the glass empties over 10 s, then `r_se_g5`), hang sheet 584211 (8 frames, white sticker border removed) -> `r_hang_0..7` (0 laughs, 1 calm, 2 asks, 3 curious, 4 pulled, 5 gives up, 6/7 smirk) used by `RReactions.hang` (reader only, since NEWEST-170); cutter `branding/tools/make_redraw_round10_2026_12_01.py`; originals in `branding/mascot-models/new-sheets-2026-12-01/` (H1, T1, S1). The old `r_hang.webp` is no longer used. The library screenshot 584280 showing the old hanging dragon on the HOME screen is from an old build (before NEWEST-170). Peek-from-bottom sheet (NEWEST-171) NOT received yet.
+
 ### NEWEST-171 — peek-from-bottom dragon (owner idea, Claude 1 Dec)
 Owner: besides hanging from the top, the dragon can peek up from the BOTTOM edge while reading; if the owner taps him he bonks his head (stars, bump) and sinks back down. Prompt for the sheet: `branding/prompts/PEEK_FROM_BOTTOM_2026-12-01.txt` (6 cells). Code TODO when the sheet arrives: cut to `r_peek_0..5`, `RReactions.peekMaybe` from `ReaderActivity` (bottom-anchored overlay, tap = frames 4,5,6 + talking blip + sink), same limits as the hang (6 h, random). Not coded yet.
 
@@ -109,7 +121,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING (Claude, 1 Dec 17:50): cutting the owner's tea-glass sheet (r_se_g0..5) + hang sheet (r_hang_*), wiring them; then combo-loss bug, then beads/accessories on the profile cobra
+## NOW WORKING: nobody (stopped after NEWEST-175: tea glass + hang art wired, combo keep, manga (i) screen, accessories prompt; NEXT = accessories overlay code once the owner sends the sheet; peek-from-bottom sheet not received yet)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.

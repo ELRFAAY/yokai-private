@@ -2047,6 +2047,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     override fun onPause() {
+        // R (owner 1 Dec): leaving the reader for a moment (tap the manga title, back) must not lose the combo
+        runCatching { eu.kanade.tachiyomi.util.RXp.touch(this) }
         try {
             unregisterReceiver(rClockReceiver)
         } catch (_: Exception) {
@@ -2061,6 +2063,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     override fun onResume() {
+        // R (owner 1 Dec): leaving the reader for a moment (tap the manga title, back) must not lose the combo
+        runCatching { eu.kanade.tachiyomi.util.RXp.touch(this) }
         super.onResume()
         eu.kanade.tachiyomi.util.RReactions.hangMaybe(this) // owner 1 Dec: the hanging dragon only shows up while reading
         val clockFilter = IntentFilter().apply {

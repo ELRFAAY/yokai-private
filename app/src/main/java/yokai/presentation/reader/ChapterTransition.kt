@@ -510,7 +510,8 @@ private fun RComboLines() {
     val xp = eu.kanade.tachiyomi.util.RXp
     val gain = xp.lastGain
     if (gain <= 0) return
-    val combo = xp.lastCombo
+    val ctxC = androidx.compose.ui.platform.LocalContext.current
+    val combo = maxOf(xp.lastCombo, xp.persistedCombo(ctxC))
     Text(
         text = "+${eu.kanade.tachiyomi.util.RDragonLevel.compact(gain)} XP",
         style = MaterialTheme.typography.bodyMedium,

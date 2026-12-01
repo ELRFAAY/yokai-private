@@ -87,6 +87,13 @@ object RXp {
         }
     }
 
+    /** The running combo read from the saved prefs (survives the reader being recreated / the process dying): 0 when it already broke. */
+    fun persistedCombo(context: Context): Int {
+        val sp = context.getSharedPreferences("r_xp", Context.MODE_PRIVATE)
+        val last = sp.getLong("last", 0L)
+        return if (last > 0L && System.currentTimeMillis() - last <= SESSION_GAP_MS) sp.getInt("count", 0) else 0
+    }
+
     /** Time left before the running combo breaks (30 min after the last finished chapter); 0 when there is no combo. */
     fun comboRemainingMs(context: Context): Long {
         val sp = context.getSharedPreferences("r_xp", Context.MODE_PRIVATE)

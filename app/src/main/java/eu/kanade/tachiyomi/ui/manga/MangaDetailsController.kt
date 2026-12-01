@@ -1304,6 +1304,7 @@ class MangaDetailsController :
                 )
                 editMangaDialog?.showDialog(router)
             }
+            R.id.action_r_info -> manga?.let { m -> RMangaInfoActivity.open(view!!.context, m.source, m.url, m.title) } // R: the (i) screen: power system, maps, notes, pictures
             R.id.action_r_notes -> rShowNotes()
             R.id.action_r_tags -> rShowTags()
             R.id.action_open_in_web_view -> openInWebView()

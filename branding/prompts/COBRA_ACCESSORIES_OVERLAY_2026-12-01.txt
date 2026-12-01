@@ -1,0 +1,20 @@
+COBRA ACCESSORIES AS OVERLAYS (owner 1 Dec: every accessory he buys/equips must show on the little dragon EVERYWHERE he appears: home, reader, between chapters...). The old accessory pictures (r_cobra_acc_*) show the BIG old cobra wearing the item, so they cannot be put on the new little dragon. New art = each accessory ALONE, so the app can draw it on top of any dragon picture.
+Attach as the reference: REF8_accessory_guide.jpg (the little dragon with 3 guide lines: hood top, eyes, neck) + the sheet 582351 (style).
+
+Sheet of 14 accessories, flat plain grey background, NO dragon, NO head, NO body, NO hands, NO shadows, NO white border, NO text inside. 4 x 4 grid (the last 2 cells empty), each item centred in its cell, drawn FRONT view, thick clean dark outline, same cartoon sticker style as the new little dragon. EVERY item is drawn at the exact SIZE it has when worn: the hood of the little dragon in the guide is 100 units wide, so a hat is about 85-110 units wide, glasses about 60, a bow tie about 30, a necklace about 70 (a curved U-shape as if hanging on a neck that is 55 units wide), the cape about 120 wide. A small plain caption under each: "1 (viking)" ...
+1 (viking): horned viking helmet (grey metal, two white horns).
+2 (detective): brown deerstalker detective hat (front view).
+3 (monocle): a single round gold monocle with a thin chain.
+4 (fedora): black fedora with a dark red band.
+5 (cape): short red hero cape seen from the FRONT: only the two top corners with a gold clasp and the red edges falling to the sides (it will be drawn behind the body).
+6 (propeller): colourful propeller beanie (red, yellow, blue panels, a spinning propeller on top).
+7 (pearls): white pearl necklace, U-shaped.
+8 (pirate): black pirate tricorn hat with a small white skull.
+9 (sunglasses): black sunglasses, front view, ONE piece (two lenses + bridge).
+10 (jester): jester hat, three floppy points in red/yellow/purple with small gold bells.
+11 (vr): VR goggles on a strap, front view (the visor box + strap sides).
+12 (bowtie): yellow bow tie.
+13 (cap): small WHITE round prayer cap (taqiyah) that sits on top of the head.
+14 (beads): brown wooden prayer beads (subha) as a U-shaped necklace with a tassel in front.
+Rules: items alone; the same outline thickness and colour style as the little dragon; no dragon parts; high resolution; each item must be complete (not cropped), with a margin of at least 10% around it.
+Next account: cut like make_redraw_round5_2026_11_30.py (grid, drop captions, keep alpha) into `r_acc_<name>.webp` (one scale for the whole sheet so the sizes stay relative to the hood = 100 units). Code (NOT written, see NEWEST-175): `RAccessories` object: per item an anchor (HEAD top-centre / EYES / NECK / BEHIND), a width relative to the hood width and a y offset; it finds the dragon's hood in ANY frame from the alpha bounds of the bitmap (top-centre of the opaque area, width of the widest row in the top 40%) and draws the equipped items on it; used by RMascotView, the chapter card, the hang/peek reactions and the profile. Frames where the dragon is seen from the back/side get the hats only (no glasses / no neck items).

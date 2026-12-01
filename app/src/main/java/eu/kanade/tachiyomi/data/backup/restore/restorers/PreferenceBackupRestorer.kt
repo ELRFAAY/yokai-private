@@ -6,6 +6,7 @@ import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.backup.create.creators.R_FILE_PREFIX
 import eu.kanade.tachiyomi.data.backup.create.creators.R_COVER_PREFIX
 import eu.kanade.tachiyomi.data.backup.create.creators.R_HIDDEN_NAMES
+import eu.kanade.tachiyomi.data.backup.create.creators.R_INFO_PREFIX
 import eu.kanade.tachiyomi.data.backup.create.creators.R_PINNED
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import kotlinx.coroutines.runBlocking
@@ -40,7 +41,7 @@ class PreferenceBackupRestorer(
     fun restoreAppPreferences(preferences: List<BackupPreference>, onComplete: () -> Unit) {
         val plain = preferences.filter {
             it.key != R_HIDDEN_NAMES && it.key != R_PINNED && it.key != "library_pinned_manga" &&
-                !it.key.startsWith(R_FILE_PREFIX) && !it.key.startsWith(R_COVER_PREFIX)
+                !it.key.startsWith(R_FILE_PREFIX) && !it.key.startsWith(R_COVER_PREFIX) && !it.key.startsWith(R_INFO_PREFIX)
         }
         restorePreferences(plain, preferenceStore)
         restoreRExtras(preferences)
@@ -93,6 +94,11 @@ class PreferenceBackupRestorer(
                     prefs.rProfileBanners().get().split('\n').filter { it.isNotBlank() }
                         .mapNotNull { fix(it) }.joinToString("\n"),
                 )
+            }
+            all.filter { it.key.startsWith(R_INFO_PREFIX) }.forEach { p ->
+                val v = (p.value as? StringPreferenceValue)?.value ?: return@forEach
+                val name = p.key.removePrefix(R_INFO_PREFIX).filter { it.isLetterOrDigit() || it == '_' }
+                if (name.isNotEmpty()) eu.kanade.tachiyomi.ui.manga.RMangaInfo.unzipInto(File(context.filesDir, "r_info/$name"), Base64.decode(v, Base64.NO_WRAP))
             }
             val names = (all.firstOrNull { it.key == R_HIDDEN_NAMES }?.value as? StringSetPreferenceValue)?.value
             if (names != null) {

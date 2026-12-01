@@ -62,6 +62,15 @@ class PreferenceBackupCreator(
                     StringPreferenceValue(Base64.encodeToString(f.readBytes(), Base64.NO_WRAP)),
                 )
             }
+            // the (i) screens of the manga (power system, maps, notes, pictures): one zip per manga folder
+            var infoTotal = 0L
+            File(ctx.filesDir, "r_info").listFiles()?.filter { it.isDirectory }?.forEach { d ->
+                val z = eu.kanade.tachiyomi.ui.manga.RMangaInfo.zipFor(d)
+                if (z.isNotEmpty() && infoTotal + z.size <= 80_000_000L) {
+                    infoTotal += z.size
+                    out += BackupPreference(R_INFO_PREFIX + d.name, StringPreferenceValue(Base64.encodeToString(z, Base64.NO_WRAP)))
+                }
+            }
             // pinned manga + custom covers are keyed by manga id, which changes after a restore: save them by source + url
             val all = runBlocking { Injekt.get<yokai.domain.manga.MangaRepository>().getMangaList() }
             val pinnedIds = Injekt.get<yokai.domain.library.LibraryPreferences>().pinnedManga().get()
@@ -132,5 +141,6 @@ class PreferenceBackupCreator(
 /** Backup keys written by [PreferenceBackupCreator.rExtras] and read back by the restorer. */
 const val R_HIDDEN_NAMES = "r_backup_hidden_list_names"
 const val R_FILE_PREFIX = "r_backup_file:"
+const val R_INFO_PREFIX = "r_backup_info:" // + folder name = base64 of the zip of one manga's (i) screen
 const val R_PINNED = "r_backup_pinned_manga" // set of "sourceId|url"
 const val R_COVER_PREFIX = "r_backup_cover:" // + "sourceId|url" = base64 of the manga's custom cover image
