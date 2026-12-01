@@ -1018,7 +1018,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     override fun onResume() {
         // R reactions (step 7): the sticker queued while reading (cheer / angry / bye), else the once-a-day morning coffee
         window.decorView.post {
-            if (eu.kanade.tachiyomi.util.RReactions.pending != null) eu.kanade.tachiyomi.util.RReactions.popPending(this) else { eu.kanade.tachiyomi.util.RReactions.morningCoffee(this); eu.kanade.tachiyomi.util.RReactions.hangMaybe(this) }
+            if (eu.kanade.tachiyomi.util.RReactions.pending != null) eu.kanade.tachiyomi.util.RReactions.popPending(this) else { eu.kanade.tachiyomi.util.RReactions.morningCoffee(this) }
         }
         super.onResume()
         checkForAppUpdates()

@@ -54,8 +54,8 @@ object RReactions {
 
     /**
      * The little dragon drops down from the TOP of the screen holding its edge (`r_hang`) and asks a nosy question in a bubble. Pull him down
-     * (drag) and he gives up ("خلاص مش عايز أعرف!"), then climbs back up. Left alone he climbs back after 7 s. Shown at most once every 6 h,
-     * 1 time in 3 when the main screen returns. Switch: `r_reactions`.
+     * (drag) and he gives up ("خلاص مش عايز أعرف!"), then climbs back up. Left alone he climbs back after 7 s. Only called by the READER (owner 1 Dec), at most once every 6 h,
+     * 1 time in 3 when a chapter is opened. Switch: `r_reactions`.
      */
     fun hangMaybe(activity: Activity) {
         if (!enabled() || activity.isFinishing) return
@@ -63,7 +63,8 @@ object RReactions {
         val now = System.currentTimeMillis()
         if (now - sp.getLong("last", 0L) < 6 * 3600_000L || (0..2).random() != 0) return
         sp.edit().putLong("last", now).apply()
-        hang(activity)
+        // owner 1 Dec: ONLY while reading: he drops in 45-150 s after the reader opened
+        activity.window.decorView.postDelayed({ if (!activity.isFinishing) hang(activity) }, (45_000L..150_000L).random())
     }
 
     fun hang(activity: Activity) {

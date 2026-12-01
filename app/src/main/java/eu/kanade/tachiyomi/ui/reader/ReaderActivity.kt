@@ -2062,6 +2062,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
     override fun onResume() {
         super.onResume()
+        eu.kanade.tachiyomi.util.RReactions.hangMaybe(this) // owner 1 Dec: the hanging dragon only shows up while reading
         val clockFilter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
