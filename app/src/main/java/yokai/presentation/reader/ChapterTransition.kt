@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -372,7 +374,25 @@ private fun ReadTimeCard(readMillis: () -> Long) {
             )
         } else if (sleepOn) {
             // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen
-            AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64 } })
+            var say by remember { mutableStateOf<String?>(null) }
+            Box(contentAlignment = Alignment.TopCenter) {
+                AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64; onSay = { say = it } } })
+                say?.let {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.offset(y = (-26).dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        color = androidx.compose.ui.graphics.Color.White,
+                        shadowElevation = 2.dp,
+                    ) {
+                        androidx.compose.material3.Text(
+                            text = it,
+                            color = androidx.compose.ui.graphics.Color(0xFF222222),
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
         } else if (floatOn) {
             // text is after the dragon in the row: it points toward it (right in LTR, left in RTL)
             val textOnRight = LocalLayoutDirection.current == LayoutDirection.Ltr

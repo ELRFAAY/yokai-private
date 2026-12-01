@@ -13,7 +13,8 @@ import kotlin.math.sin
 
 /**
  * R (step 4): the little dragon on the chapter-transition card gets sleepy while the owner stays on that screen, no bed:
- *  0 - 10 s     night cap, tired (yawns, rubs an eye)               SD frames  r_sd_*
+ *  0 - 4.5 s    AWAKE first: smiling, says goodnight in a bubble (onSay): "I'm going to sleep, you keep reading"
+ *  4.5 - 14.5 s night cap, tired (yawns, rubs an eye)               SD frames  r_sd_*
  *  10 - 60 s    "gets a tea": fades out, comes back holding a glass, drinks, waves   SE frames  r_se_*
  *  from 60 s    drags a blanket over himself and goes to sleep, with floating z      r_cs_b0..b4 (S04), r_cs_s4 (S02), z drawn here
  * Every frame of every sheet already has the same scale (the standard dragon's hood width) and sits on the floor line of a 384 px canvas,
@@ -24,6 +25,11 @@ class RChapterSleepView(context: Context) : View(context) {
 
     /** height of the 384 px canvas in dp */
     var sizeDp = 64
+
+    /** the text of the goodnight bubble (null = no bubble); the Compose side draws it above the dragon */
+    var onSay: ((String?) -> Unit)? = null
+    private val line = SAY.random()
+    private var said: String? = null
 
     private val density = resources.displayMetrics.density
     private val t0 = SystemClock.uptimeMillis()
@@ -79,14 +85,21 @@ class RChapterSleepView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val t = SystemClock.uptimeMillis() - t0
-        val (id, alpha) = frame(t)
+        val raw = SystemClock.uptimeMillis() - t0
+        val sayNow = if (raw in 400L until INTRO_END - 300L) line else null
+        if (sayNow != said) {
+            said = sayNow
+            onSay?.invoke(sayNow)
+        }
+        val t = (raw - INTRO_END).coerceAtLeast(0L)
+        val (id, alpha) = if (raw < INTRO_END) R.drawable.r_se_3 to 1f else frame(t)
         val b = bmp(id)
         val k = sizeDp * density / 384f
         if (b != null) {
             val w = b.width * k
             val h = b.height * k
             var breathe = 1f
+            if (raw < INTRO_END) breathe = 1f + 0.02f * sin(raw / 380.0).toFloat() // awake: gentle bob
             if (id == R.drawable.r_cs_s4) breathe = 1f + 0.025f * sin((t - TEA_END) / 650.0).toFloat() // sleeping: slow breathing
             dest.set((width - w) / 2f, height - h * breathe, (width + w) / 2f, height.toFloat())
             paint.alpha = (alpha * 255).toInt()
@@ -109,6 +122,8 @@ class RChapterSleepView(context: Context) : View(context) {
     }
 
     private companion object {
+        val SAY = listOf("هنام أنا.. تصبح على خير 😴", "أسيبك تقرأ.. أنا هنام شوية", "عيني بتقفل.. تصبح على خير", "كمّل أنت.. وأنا هنام 😴", "تصبح على خير يا بطل")
+        const val INTRO_END = 4_500L
         const val CAP_END = 10_000L
         const val TEA_END = 60_000L
 

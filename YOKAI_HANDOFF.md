@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-150 — chapter-sleep scene: the dragon is AWAKE first and says goodnight (Claude, 1 Dec)
+Owner: he did not like that the dragon just appears asleep with no interaction. `RChapterSleepView` now starts with a 4.5 s awake phase (`r_se_3`, gentle bob) and a speech bubble (callback `onSay`, drawn in Compose in `ChapterTransition.kt` above the dragon) with a random goodnight line ("هنام أنا.. تصبح على خير 😴", "أسيبك تقرأ.. أنا هنام شوية", ...; list `SAY`); then the old order (night cap 10 s -> tea -> blanket -> sleep) with every time shifted by `INTRO_END`. NOT compiled/built. Owner said the old coffee + heart still show on his phone: the NEW `r_re_coffee`/`r_re_heart` are already installed on this branch (NEWEST-144/145), his phone is running a build older than that: needs a build. NOT DONE: the "hanging from the top of the phone" entrance (S03 `branding/mascot-models/new-sheets-2026-11-29/S03_peek-with-bubbles-4.jpg`, 4th cell): the previous account's `branding/tools/make_hang_pose.py` lived only in a local clone (`/home/claude/yk2`) and was never pushed, so it is lost: redo the cut (remove the white line/bubble, keep the hand on the line) and the drop-in animation.
+
 ### NEWEST-149 — night-cap yawn frames installed in the new look (Claude, 30 Nov)
 Sheet 582450 (saved `branding/mascot-models/new-sheets-2026-11-30/G14-nightcap-yawn-6-582450.jpg`; the generator echoed the reference below the 6 new stickers, so ONLY the first row is used) cut with `branding/tools/make_redraw_round7_2026_11_30.py` (components left to right, one scale, bottom aligned) and installed over `r_sd_0..5.webp` (330x372, same names, no Kotlin change: `RChapterSleepView.CAP_LOOP`, `RMascotView.SD_YAWN`). Not built. ALL art used by the app now has the new look except nothing known: leftover old files are unused (`r_sd_6/7`, `r_se_0..2`, `r_g_07`, `r_cs_s0..s3`). Next real work = code steps still open (3 reader dragon drag/fall, 6 Friday outfit when the owner sends frames, sounds) + a BUILD when the owner says "بيلد" (pending unbuilt: NEWEST-121, 123, 144-149).
 
@@ -38,7 +41,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING (Claude, 1 Dec 10:10): owner feedback - (a) cobra must appear awake first and say goodnight before the chapter-sleep scene; (b) new look for the old coffee + heart reactions in the app; (c) hanging-from-top-of-phone entrance pose
+## NOW WORKING: nobody (stopped after NEWEST-150; open: hang-from-top entrance pose, needs a build to test)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
