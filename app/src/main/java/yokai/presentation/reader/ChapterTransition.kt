@@ -508,6 +508,16 @@ private fun fmtClock(ms: Long): String {
 @Composable
 private fun RComboLines() {
     val xp = eu.kanade.tachiyomi.util.RXp
+    // the XP of the chapter arrives a moment AFTER the card is composed (the chapter is marked read asynchronously) and RXp.lastGain is a plain var,
+    // so poll it: without this the card stays on the old value (0) and the "+XP" lines never show (owner 1 Dec)
+    var tick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(400)
+            tick++
+        }
+    }
+    @Suppress("UNUSED_VARIABLE") val t = tick
     val gain = xp.lastGain
     if (gain <= 0) return
     val ctxC = androidx.compose.ui.platform.LocalContext.current
