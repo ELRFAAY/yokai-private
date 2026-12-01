@@ -52,10 +52,13 @@ class RChapterSleepView(context: Context) : View(context) {
     /** tea time (05:00-18:59, owner 1 Dec): he sits with his tea and cheers you on; no sleep. Otherwise: goodnight -> night cap -> blanket (no tea: nobody drinks tea before bed) */
     private val morning = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 5..18
 
+    /** owner sheet 584209: full, 3/4, half (sip), 1/4, almost empty (sip), empty: p 0..1 over the 10 s of drinking */
+    private fun glassFrame(p: Float): Int = GLASS[(p.coerceIn(0f, 0.999f) * GLASS.size).toInt()]
+
     private fun teaFrame(u: Long): Int = when {
         u < 2500L -> R.drawable.r_se_3 // smiles, hands down
-        u < 4000L -> R.drawable.r_se_4 // holds the glass
-        else -> TEA_DRINK[(((u - 4000L) / 1400L) % TEA_DRINK.size).toInt()]
+        u < 4000L -> R.drawable.r_se_g0 // full glass, steam
+        else -> glassFrame(((u - 4000L) / 10_000f).coerceIn(0f, 1f))
     }
 
     /** frame (resource id) for [t] ms after the intro of the night version */
@@ -91,9 +94,9 @@ class RChapterSleepView(context: Context) : View(context) {
                 val u = c % TEA_CYCLE
                 val dir = if (cyc % 2 == 0) 1f else -1f // alternates: right, left
                 id = when {
-                    u < 1200L -> R.drawable.r_se_4
-                    u < 11200L -> TEA_DRINK[(((u - 1200L) / 1400L) % TEA_DRINK.size).toInt()]
-                    u < 13000L -> R.drawable.r_se_6
+                    u < 1200L -> R.drawable.r_se_g0
+                    u < 11200L -> glassFrame((u - 1200L) / 10_000f) // the tea goes down step by step over 10 s (full -> empty)
+                    u < 13000L -> R.drawable.r_se_g5 // the glass is empty
                     else -> R.drawable.r_se_3
                 }
                 when {
@@ -166,6 +169,7 @@ class RChapterSleepView(context: Context) : View(context) {
         )
 
         // SE tea frames: 4 holds the glass, 5 drinks, 6 holds the glass smiling
+        val GLASS = intArrayOf(R.drawable.r_se_g0, R.drawable.r_se_g1, R.drawable.r_se_g2, R.drawable.r_se_g3, R.drawable.r_se_g4, R.drawable.r_se_g5)
         val TEA_DRINK = intArrayOf(R.drawable.r_se_5, R.drawable.r_se_6, R.drawable.r_se_5, R.drawable.r_se_6, R.drawable.r_se_5, R.drawable.r_se_6, R.drawable.r_se_5, R.drawable.r_se_6)
     }
 }

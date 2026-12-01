@@ -72,11 +72,14 @@ object RReactions {
         // the SAME size as the little dragon (Settings > R > size): his picture box is that many dp, the dragon fills ~87% of it
         val dragonDp = runCatching { Injekt.get<PreferencesHelper>().rDragonSize().get() }.getOrDefault(64).coerceIn(40, 160)
         val h = (dragonDp * 0.87f).dpToPx.toInt()
-        val w = (h * 395f / 360f).toInt()
-        val lineOff = (h * 22f / 360f)
+        val w = (h * 330f / 372f).toInt()
+        val lineOff = (h * 0.03f) // the fist sits on the very top edge of the picture
         val ctx = activity
         val box = FrameLayout(ctx).apply { elevation = 14.dpToPx.toFloat() }
-        val img = ImageView(ctx).apply { setImageResource(activity.resources.getIdentifier("r_hang", "drawable", activity.packageName)) }
+        // r_hang_0..7 (new look, owner sheet 584211): 0 laughs, 1 calm, 2 asks (mouth open), 3 curious, 4 pulled (grimace), 5 gives up (waves), 6/7 smirk
+        val frames = IntArray(8) { activity.resources.getIdentifier("r_hang_$it", "drawable", activity.packageName) }
+        val img = ImageView(ctx).apply { setImageResource(frames[0]) }
+        fun frame(i: Int) { if (frames[i] != 0) img.setImageResource(frames[i]) }
         val bubble = android.widget.TextView(ctx).apply {
             textSize = 11f
             setTextColor(0xFF222222.toInt())
@@ -90,19 +93,22 @@ object RReactions {
         box.translationY = -h.toFloat()
         root.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = 0 })
         var done = false
+        var pulled = false
         fun say(t: String) { bubble.text = t; bubble.visibility = android.view.View.VISIBLE; RTalkSound.talk(activity, t) }
         fun leave() {
             if (done) return
             done = true
+            frame(7)
             box.animate().cancel()
             box.animate().translationY(-h.toFloat()).setDuration(450).withEndAction { (box.parent as? ViewGroup)?.removeView(box) }.start()
         }
         box.animate().translationY(top).setDuration(520).setInterpolator(OvershootInterpolator(1.6f)).withEndAction {
             say(HANG_ASK.random())
+            frame(2)
+            box.postDelayed({ if (!done && !pulled) frame(1) }, 2500L)
             box.postDelayed({ leave() }, 7000L)
         }.start()
         var startY = 0f
-        var pulled = false
         box.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> { startY = e.rawY; true }
@@ -110,12 +116,12 @@ object RReactions {
                     val dy = (e.rawY - startY).coerceIn(0f, 120.dpToPx.toFloat())
                     box.animate().cancel()
                     box.translationY = top + dy * 0.7f
-                    if (dy > 40.dpToPx && !pulled) { pulled = true; say(HANG_PULLED.random()) }
+                    if (dy > 40.dpToPx && !pulled) { pulled = true; frame(4); say(HANG_PULLED.random()); box.postDelayed({ frame(5) }, 900L) }
                     true
                 }
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                     if (pulled) box.postDelayed({ leave() }, 1500L) else box.animate().translationY(top).setDuration(250).start()
-                    if (!pulled) say(HANG_TAP.random())
+                    if (!pulled) { frame(3); say(HANG_TAP.random()) }
                     true
                 }
                 else -> true
