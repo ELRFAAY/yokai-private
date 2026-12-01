@@ -49,8 +49,8 @@ class RChapterSleepView(context: Context) : View(context) {
         setMeasuredDimension((sizeDp * 1.35f * density).toInt(), (sizeDp * 1.15f * density).toInt())
     }
 
-    /** morning (05:00-11:59): he sits with his tea and cheers you on; no sleep. Otherwise: goodnight -> night cap -> blanket (no tea: nobody drinks tea before bed) */
-    private val morning = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 5..11
+    /** tea time (05:00-18:59, owner 1 Dec): he sits with his tea and cheers you on; no sleep. Otherwise: goodnight -> night cap -> blanket (no tea: nobody drinks tea before bed) */
+    private val morning = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 5..18
 
     private fun teaFrame(u: Long): Int = when {
         u < 2500L -> R.drawable.r_se_3 // smiles, hands down

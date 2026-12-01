@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-152 — tea time widened (Claude, 1 Dec)
+Owner: tea + cheers scene shows almost all day, EXCEPT from 19:00. `RChapterSleepView.morning` is now hours 5..18 (was 5..11); from 19:00 to 04:59 the goodnight -> night cap -> blanket -> sleep version runs. (`RReactions.morningCoffee` stays 05:00-11:59.) Not built.
+
 ### NEWEST-151 — tea only in the morning + cheers; hang-from-top interactive entrance (Claude, 1 Dec)
 1) `RChapterSleepView`: tea only 05:00-11:59: then he sits with his tea (se_3/4/5/6 loop) and every 6 s says a cheer in the bubble ("كمّل كمّل.. عاش!", list `CHEER`), no sleep. Other hours: awake goodnight bubble (4.5 s) -> night cap -> blanket -> sleep, NO tea. 2) New `r_hang.webp` (395x360) cut from S03 cell 4 by `branding/tools/make_hang_pose_2026_12_01.py` (replaces the lost `make_hang_pose.py`; a thin leftover of the line stays behind the hand/hood = the screen top edge). `RReactions.hang(activity)`: drops from the TOP of the screen (overshoot), asks a nosy question in a bubble (`HANG_ASK`: "أنت بتقرأ إيه؟"...); DRAG him down >40 dp and he says `HANG_PULLED` ("خلاص مش عايز أعرف!") then climbs back; left alone he leaves after 7 s. `hangMaybe` is called from `MainActivity.onResume` after the morning coffee: max once per 6 h, 1 time in 3 (own SharedPreferences `r_hang`), switch = the reactions switch. NOT compiled/built/tested on the phone: check the cut looks right and the bubble position.
 
