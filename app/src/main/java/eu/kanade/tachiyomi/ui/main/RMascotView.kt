@@ -714,6 +714,10 @@ class RMascotView(context: Context) : View(context) {
                 e2LandAt = 0L
             }
         }
+        if (!sage && tfStart == 0L && state == State.IDLE && !asleep && now < angryUntil) {
+            bitmap = (if ((now / 160L) % 2L == 0L) fist1Bmp else fist2Bmp) ?: bitmap // angry: shaking fists
+            frameSprite = true
+        }
         if (!sage && tfStart == 0L && state == State.GRABBED && !moved && !asleep) {
             bitmap = (if ((now / 200L) % 2L == 0L) fist1Bmp else fist2Bmp) ?: bitmap // angry fists while he is held
             frameSprite = true
@@ -900,6 +904,30 @@ class RMascotView(context: Context) : View(context) {
      * R: the dragon gives a (random, joking) opinion when the owner opens a manga page. It looks at nothing: no
      * ratings, no lists, no websites; the owner asked for exactly that.
      */
+    private var angryUntil = 0L
+
+    /**
+     * Owner 1 Dec: instead of a big sticker popping over the screen, the little dragon HIMSELF changes: "angry" (a reading combo broke) = angry fists
+     * shaking + a grumble; "cheer" (level up) = arms up + a cheer line. Returns false when he cannot show it (hidden / Friday / sage), then the sticker is used.
+     */
+    fun feel(kind: String): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (visibility != VISIBLE || width == 0 || isFriday() || now < sageUntil) return false
+        when (kind) {
+            "angry" -> {
+                angryUntil = now + 6000L
+                say(listOf("ضيّعت السلسلة! 😤", "كنا ماشيين حلو.. ليه وقفت؟!", "يا ساتر.. السلسلة اتقطعت! 😠", "إنت بتهزّر؟! كمّل قراية!").random(), 3000L)
+            }
+            "cheer" -> {
+                cheerUntil = now + 6000L
+                say(listOf("عاش! مستوى جديد! 🎉", "برافو عليك يا بطل! 👏", "كده نبقى اتفقنا! 🔥").random(), 3000L)
+            }
+            else -> return false
+        }
+        invalidate()
+        return true
+    }
+
     fun reactToManga() {
         val now = SystemClock.uptimeMillis()
         if (positioned && prefs.rMascotGreet().get() && !isFriday() && now - lastGreetAt > 30_000L) {

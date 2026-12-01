@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-153 — the mascot HIMSELF gets angry / cheers instead of a big sticker (Claude, 1 Dec)
+Owner: when the combo breaks he does not want a big sticker, the snake must turn angry. `RMascotView.feel("angry"|"cheer")` (new): angry = the angry-fists frames shaking for 6 s + a grumble bubble; cheer = arms up + a cheer line. `MainActivity.onResume` tries `rMascot.feel(pending)` first; the sticker (`RReactions.popPending`) is only the fallback when the mascot is not on screen (not on the library screen / hidden / Friday / sage). Heart/coffee/bye still stickers. Not built.
+
 ### NEWEST-152 — tea time widened (Claude, 1 Dec)
 Owner: tea + cheers scene shows almost all day, EXCEPT from 19:00. `RChapterSleepView.morning` is now hours 5..18 (was 5..11); from 19:00 to 04:59 the goodnight -> night cap -> blanket -> sleep version runs. (`RReactions.morningCoffee` stays 05:00-11:59.) Not built.
 
