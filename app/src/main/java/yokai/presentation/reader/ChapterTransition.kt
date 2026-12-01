@@ -649,7 +649,7 @@ private fun BoxScope.RDragonItemOverlay(
 
 /** End of the card: a tiny bubble with an arrow counting down the combo time while a protection is on; a green "+XP" = what the booster added. */
 @Composable
-private fun RComboBadges() {
+private fun androidx.compose.foundation.layout.RowScope.RComboBadges() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { Injekt.get<PreferencesHelper>() }
     val xp = eu.kanade.tachiyomi.util.RXp
@@ -665,7 +665,8 @@ private fun RComboBadges() {
     val showPlus = xp.lastBoosted && xp.lastGain > 0
     if (!showShield && !showPlus) return
     Spacer(Modifier.width(10.dp))
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // owner 1 Dec: the two badges sit at the BOTTOM-END corner of the card
+    Column(modifier = Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.CenterHorizontally) {
         if (showShield) {
             val left = remember(now) { xp.comboRemainingMs(ctx) }
             androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), color = androidx.compose.ui.graphics.Color.White) {
