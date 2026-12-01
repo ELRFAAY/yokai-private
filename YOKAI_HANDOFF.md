@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-160 — combo-protection / boost card: owner decisions + art prompt (Claude, 1 Dec)
+Owner (1 Dec 12:41) on the NEWEST-159 step 1: (a) when a combo SHIELD is used show a SHIELD picture next to the combo; (b) the XP booster just doubles normally, but the card must SHOW that a booster is active and say what the booster gives and what the combo gives. Not coded yet: waiting for the art sheet (prompt `branding/prompts/COMBO_SHIELD_BOOST_ICONS_2026-12-01.txt`, 6 icons: cb_shield_on/used, cb_combo, cb_boost, cb_cobra_shield, cb_cobra_boost). Defaults chosen (owner did not answer the 2 questions): show only when combo >= 2; the sentence sits beside the dragon as text (no bubble). Needs in `RXp`: remember whether the shield was just consumed (`lastShieldUsed`) and the split of the last gain (combo part = `gainFor(count)`, boost part = the extra from x2) so the card can write both numbers. Can be coded with the emoji fallback (🛡 ⚡ 🔥) before the art arrives.
+
 ### NEWEST-159 — where we stopped (credit at 90%) + NEXT STEPS (Claude, 1 Dec)
 All work of 1 Dec is pushed (NEWEST-150..158). Last build tested by the owner: 626c02f (before 157/158; 157+158 NOT built yet - build when he says "بيلد").
 NEXT, in this order (owner asked for the first one):

@@ -1,0 +1,13 @@
+COMBO SHIELD + XP BOOST art for the end-of-chapter card (owner 1 Dec: when a combo shield saves the combo show a SHIELD picture next to the combo; when an XP booster is active show that, with what the booster gives vs what the combo gives).
+Attach REF5_combo_shield_boost.jpg (icon style + cobra style) as the reference.
+
+Sheet of 6 game icons / stickers, flat plain grey background, no shadows, NO white border, NO text or numbers inside the pictures (the app draws the numbers). 3 x 2 grid of 6 equal cells, each centred, same size, wide gaps. A small plain caption under each: "1 (cb_shield_on)" ...
+Icons 1-4 in the SAME glossy cartoon icon style as the shop shield medallion and the boost potion in the reference (thick clean dark outline, bright colours); stickers 5-6 in the style of the new little green cobra stickers.
+1 (cb_shield_on): the blue round shield medallion with the gold frame and a flame in the middle (like the reference shield) but glowing, with a soft cyan aura and 2 small sparkles = "protection is ON".
+2 (cb_shield_used): the SAME shield after it saved the combo: a bright crack across it, a few gold pieces flying off, the flame still alive in the centre = "the shield was just used".
+3 (cb_combo): a plain bright orange-yellow flame with a small white-hot core, thick outline = the combo icon.
+4 (cb_boost): the golden lightning bolt inside a round gold badge with two small stars (like the potion's bolt but WITHOUT the bottle) = "XP booster active".
+5 (cb_cobra_shield): the small green cobra (new look: round hood, big eyes, thick outline, short wide body) proudly holding the round blue shield in front of him with both hands, confident smile.
+6 (cb_cobra_boost): the same small cobra with golden lightning sparks around him, eyes wide and excited, one fist raised, a small gold glow.
+Rules: cobra and icons keep the same style as the references; no extra limbs; no text; high resolution.
+Next account: cut like `branding/tools/make_redraw_round5_2026_11_30.py` (grid cells, drop captions; icons 1-4 are not bottom aligned: centre them) into `r_cb_shield_on/used`, `r_cb_combo`, `r_cb_boost`, `r_cb_cobra_shield`, `r_cb_cobra_boost` (.webp in drawable-nodpi), then use them in `ChapterTransition.kt` (card lines): combo line = flame + "كومبو x{mult} - الفصل الجاي = {gain} XP"; shield line = shield_on (+ "حماية الكومبو شغّالة · فاضل N") or shield_used (+ "الحماية أنقذت الكومبو"); boost line = boost icon + "مضاعف XP شغّال: +{gain from boost} · الكومبو +{gain from combo}".
