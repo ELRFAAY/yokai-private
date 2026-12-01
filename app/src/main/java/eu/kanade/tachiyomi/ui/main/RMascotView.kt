@@ -714,8 +714,8 @@ class RMascotView(context: Context) : View(context) {
                 e2LandAt = 0L
             }
         }
-        if (!sage && tfStart == 0L && state == State.IDLE && !asleep && now < angryUntil) {
-            bitmap = (if ((now / 160L) % 2L == 0L) fist1Bmp else fist2Bmp) ?: bitmap // angry: shaking fists
+        if (!sage && tfStart == 0L && state == State.IDLE && !asleep && now < stickerUntil) {
+            bitmap = stickerBmp ?: bitmap // he turned into the reaction sticker (feel)
             frameSprite = true
         }
         if (!sage && tfStart == 0L && state == State.GRABBED && !moved && !asleep) {
@@ -904,25 +904,25 @@ class RMascotView(context: Context) : View(context) {
      * R: the dragon gives a (random, joking) opinion when the owner opens a manga page. It looks at nothing: no
      * ratings, no lists, no websites; the owner asked for exactly that.
      */
-    private var angryUntil = 0L
+    private var stickerBmp: Bitmap? = null
+    private var stickerUntil = 0L
 
     /**
-     * Owner 1 Dec: instead of a big sticker popping over the screen, the little dragon HIMSELF changes: "angry" (a reading combo broke) = angry fists
-     * shaking + a grumble; "cheer" (level up) = arms up + a cheer line. Returns false when he cannot show it (hidden / Friday / sage), then the sticker is used.
+     * Owner 1 Dec: NO big sticker over the screen: the little dragon HIMSELF turns into the reaction (`r_mst_<name>` = the sticker re-set on his own 384 px
+     * canvas: same size, same place). Names: angry, cheer, heart, coffee, bye ... (any `r_re_*`). Returns false when he cannot show it
+     * (hidden, Friday outfit, wise-dragon mode, asleep or busy): then nothing is shown.
      */
-    fun feel(kind: String): Boolean {
+    fun feel(kind: String, holdMs: Long = 4000L): Boolean {
         val now = SystemClock.uptimeMillis()
         if (visibility != VISIBLE || width == 0 || isFriday() || now < sageUntil) return false
+        val id = resources.getIdentifier("r_mst_$kind", "drawable", context.packageName)
+        if (id == 0) return false
+        val bmp = load(id) ?: return false
+        stickerBmp = bmp
+        stickerUntil = now + holdMs
         when (kind) {
-            "angry" -> {
-                angryUntil = now + 6000L
-                say(listOf("ضيّعت السلسلة! 😤", "كنا ماشيين حلو.. ليه وقفت؟!", "يا ساتر.. السلسلة اتقطعت! 😠", "إنت بتهزّر؟! كمّل قراية!").random(), 3000L)
-            }
-            "cheer" -> {
-                cheerUntil = now + 6000L
-                say(listOf("عاش! مستوى جديد! 🎉", "برافو عليك يا بطل! 👏", "كده نبقى اتفقنا! 🔥").random(), 3000L)
-            }
-            else -> return false
+            "angry" -> say(listOf("ضيّعت السلسلة! 😤", "كنا ماشيين حلو.. ليه وقفت؟!", "يا ساتر.. السلسلة اتقطعت! 😠", "إنت بتهزّر؟! كمّل قراية!").random(), 2500L)
+            "cheer" -> say(listOf("عاش! مستوى جديد! 🎉", "برافو عليك يا بطل! 👏", "كده نبقى اتفقنا! 🔥").random(), 2500L)
         }
         invalidate()
         return true

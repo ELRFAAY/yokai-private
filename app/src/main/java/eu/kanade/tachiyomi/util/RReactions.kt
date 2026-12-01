@@ -124,35 +124,9 @@ object RReactions {
     private val HANG_TAP = listOf("هاه؟ قولّي!", "ماتقولّيش؟ 🥺", "طب بس شدّني لتحت..")
     private val HANG_PULLED = listOf("خلاص مش عايز أعرف! 😤", "آه آه! خلاص خلاص مش عايز أعرف", "سيبني.. مش فارق معايا أصلًا", "طب خلاص هسكت.. 😒", "أنت شديد كده ليه؟!")
 
-    fun pop(activity: Activity, name: String, holdMs: Long = 1700L) {
+    /** owner 1 Dec: no big sticker overlay any more: the little dragon on screen turns into the reaction (see RMascotView.feel) */
+    fun pop(activity: Activity, name: String, holdMs: Long = 4000L) {
         if (!enabled() || activity.isFinishing) return
-        val res = activity.resources.getIdentifier("r_re_$name", "drawable", activity.packageName)
-        if (res == 0) return
-        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        val size = 130.dpToPx
-        val img = ImageView(activity).apply {
-            setImageResource(res)
-            scaleX = 0f
-            scaleY = 0f
-            elevation = 12.dpToPx.toFloat()
-            isClickable = true
-        }
-        root.addView(img, FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = 96.dpToPx; marginEnd = 12.dpToPx })
-        img.pivotX = size / 2f
-        img.pivotY = size.toFloat()
-        fun gone() {
-            img.animate().cancel()
-            (img.parent as? ViewGroup)?.removeView(img)
-        }
-        img.setOnClickListener { gone() }
-        img.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(OvershootInterpolator(2.2f)).withEndAction {
-            img.animate().rotation(6f).setDuration(220).withEndAction {
-                img.animate().rotation(-6f).setDuration(320).withEndAction {
-                    img.animate().rotation(0f).setDuration(220).setStartDelay(holdMs - 760L).withEndAction {
-                        img.animate().alpha(0f).setStartDelay(0).setDuration(300).withEndAction { gone() }.start()
-                    }.start()
-                }.start()
-            }.start()
-        }.start()
+        (activity as? eu.kanade.tachiyomi.ui.main.MainActivity)?.rMascotFeel(name, holdMs)
     }
 }

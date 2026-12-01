@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-154 — NO big stickers over the screen: the mascot himself turns into the reaction (Claude, 1 Dec)
+Owner: any big popping sticker is unwanted; the little dragon must change into that look at his own size. New `r_mst_<name>.webp` (17, one per `r_re_*`, 384 px mascot canvas, sticker height = `r_mascot_happy` height, bottom aligned) made by `branding/tools/make_mascot_stickers_2026_12_01.py` (re-run it after changing any `r_re_*`). `RMascotView.feel(name, holdMs)` swaps his frame to it (angry/cheer also say a line); `RReactions.pop()` no longer adds an overlay: it calls `MainActivity.rMascotFeel` (shows nothing when the mascot is not on screen: reader, Friday, sage). Supersedes NEWEST-153 fists. Still big: the Compose stickers on the end-of-chapter card (`ChapterTransition`: kiki/hysteric/party/cheer, 84 dp, they REPLACE the card's dragon). Not built.
+
 ### NEWEST-153 — the mascot HIMSELF gets angry / cheers instead of a big sticker (Claude, 1 Dec)
 Owner: when the combo breaks he does not want a big sticker, the snake must turn angry. `RMascotView.feel("angry"|"cheer")` (new): angry = the angry-fists frames shaking for 6 s + a grumble bubble; cheer = arms up + a cheer line. `MainActivity.onResume` tries `rMascot.feel(pending)` first; the sticker (`RReactions.popPending`) is only the fallback when the mascot is not on screen (not on the library screen / hidden / Friday / sage). Heart/coffee/bye still stickers. Not built.
 

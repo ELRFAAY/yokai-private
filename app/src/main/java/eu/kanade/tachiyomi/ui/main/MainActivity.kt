@@ -263,6 +263,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     private var rMascot: RMascotView? = null
 
+    /** a reaction (angry / cheer / heart / coffee / bye ...) shown by the little dragon HIMSELF; false = he is not on screen (nothing is shown) */
+    fun rMascotFeel(name: String, holdMs: Long = 4000L): Boolean = rMascot?.feel(name, holdMs) == true
+
     /** R: show the snake mascot only on the library (home) screen and only when the R switch is on. */
     private fun updateRMascot(controller: Controller?) {
         val show = preferences.rMascot().get() && !preferences.rDragonsOff().get() &&
@@ -1015,11 +1018,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     override fun onResume() {
         // R reactions (step 7): the sticker queued while reading (cheer / angry / bye), else the once-a-day morning coffee
         window.decorView.post {
-            val pend = eu.kanade.tachiyomi.util.RReactions.pending
-            // owner 1 Dec: the mascot itself turns angry / cheers; the big sticker is only the fallback when he is not on screen
-            if (pend != null && (pend == "angry" || pend == "cheer") && rMascot?.feel(pend) == true) {
-                eu.kanade.tachiyomi.util.RReactions.pending = null
-            } else if (pend != null) eu.kanade.tachiyomi.util.RReactions.popPending(this) else { eu.kanade.tachiyomi.util.RReactions.morningCoffee(this); eu.kanade.tachiyomi.util.RReactions.hangMaybe(this) }
+            if (eu.kanade.tachiyomi.util.RReactions.pending != null) eu.kanade.tachiyomi.util.RReactions.popPending(this) else { eu.kanade.tachiyomi.util.RReactions.morningCoffee(this); eu.kanade.tachiyomi.util.RReactions.hangMaybe(this) }
         }
         super.onResume()
         checkForAppUpdates()
