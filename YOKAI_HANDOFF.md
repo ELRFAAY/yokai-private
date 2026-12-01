@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-157 — tea glass empties, he fetches another, and nags (Claude, 1 Dec)
+Daytime (05:00-18:59) scene in `RChapterSleepView`: 20 s cycle `TEA_CYCLE`: new glass (fade in) -> drinks 14 s -> "glass empty" bubble (`EMPTY`: "خلصت الكباية.. هجيب غيرها ☕"...) -> fades out (goes to fetch) -> away ~2.4 s -> back. First glass: cheers (`CHEER`); from the 2nd glass he alternates with impatient lines (`NAG`: "يا عم يلا كمّل خلّصها بسرعة!", "إنت لسه واقف هنا ليه؟!", ...). Only existing frames used (se_3/4/5/6) - no new art. Not built.
+
 ### NEWEST-156 — sleep/tea bubble was clipped on the chapter card (Claude, 1 Dec)
 Owner screenshot (Team-X chapter card): only a white sliver of the speech bubble showed above the tea dragon (the `offset(y=-26dp)` bubble was clipped). Now `ChapterTransition` puts the dragon in a Column with a reserved 30 dp strip above it holding the bubble (12 sp, 1 line). Not tested on the phone.
 

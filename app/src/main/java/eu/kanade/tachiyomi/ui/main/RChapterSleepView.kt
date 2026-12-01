@@ -77,10 +77,37 @@ class RChapterSleepView(context: Context) : View(context) {
         val sayNow: String?
         val id: Int
         var t = 0L
+        var alpha = 1f
         if (morning) {
-            id = teaFrame(raw)
-            val phase = raw % 6000L // every 6 s he says another cheer for 3.5 s
-            sayNow = if (phase in 600L until 4100L) CHEER[((raw / 6000L) + seed) .toInt().mod(CHEER.size)] else null
+            // tea time: 20 s cycle: new glass (fade in) -> drinks -> "the glass is empty" -> fades out to fetch another -> away -> back
+            if (raw < 2500L) {
+                id = R.drawable.r_se_3 // smiles, hands down
+                sayNow = if (raw in 500L until 2300L) CHEER[seed % CHEER.size] else null
+            } else {
+                val c = raw - 2500L
+                val cyc = (c / TEA_CYCLE).toInt()
+                val u = c % TEA_CYCLE
+                id = when {
+                    u < 1200L -> R.drawable.r_se_4
+                    u < 15200L -> TEA_DRINK[(((u - 1200L) / 1400L) % TEA_DRINK.size).toInt()]
+                    u < 17000L -> R.drawable.r_se_6
+                    else -> R.drawable.r_se_3
+                }
+                alpha = when {
+                    u < 400L -> u / 400f
+                    u in 17000L..17600L -> 1f - (u - 17000L) / 600f
+                    u > 17600L -> 0f
+                    else -> 1f
+                }
+                val tick = (u / 4000L).toInt()
+                sayNow = when {
+                    u in 15400L until 16900L -> EMPTY[(cyc + seed) % EMPTY.size]
+                    u in 1000L until 15200L && u % 4000L in 300L until 3000L ->
+                        // first glass: cheers; later glasses: he gets impatient and nags you
+                        if (cyc >= 1 && (tick + cyc) % 2 == 1) NAG[(cyc * 3 + tick + seed) % NAG.size] else CHEER[(cyc * 3 + tick + seed) % CHEER.size]
+                    else -> null
+                }
+            }
         } else {
             t = (raw - INTRO_END).coerceAtLeast(0L)
             id = if (raw < INTRO_END) R.drawable.r_se_3 else nightFrame(t)
@@ -99,6 +126,7 @@ class RChapterSleepView(context: Context) : View(context) {
             if (!morning && id == R.drawable.r_cs_s4) breathe = 1f + 0.025f * sin((t - CAP_END - SLEEP_AFTER) / 650.0).toFloat() // sleeping: slow breathing
             if (!morning && raw < INTRO_END) breathe = 1f + 0.02f * sin(raw / 380.0).toFloat() // awake: gentle bob
             dest.set((width - w) / 2f, height - h * breathe, (width + w) / 2f, height.toFloat())
+            paint.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
             canvas.drawBitmap(b, null, dest, paint)
         }
         if (!morning && id == R.drawable.r_cs_s4) drawZ(canvas, t)
@@ -119,7 +147,10 @@ class RChapterSleepView(context: Context) : View(context) {
 
     private companion object {
         val CHEER = listOf("كمّل كمّل.. عاش! 👏", "عاش يا بطل.. كمّل", "كمّل.. أنا بتفرج عليك", "ده انت وحش! كمّل", "كمّل كمّل.. لسه بدري")
+        val EMPTY = listOf("خلصت الكباية.. هجيب غيرها ☕", "الشاي خلص! ثواني وراجع", "كباية تانية.. استنّى", "لسه بدري على النوم.. هجيب شاي تاني")
+        val NAG = listOf("يا عم يلا كمّل خلّصها بسرعة!", "إنت لسه واقف هنا ليه؟!", "كمّل يا عم.. الفصل مش هيتقري لوحده", "أنا خلّصت كباية وإنت لسه ما خلّصتش صفحة؟", "يلا يلا.. الشاي بيبرد!", "إنت بتفكّر في إيه؟ كمّل!")
         val SAY = listOf("هنام أنا.. تصبح على خير 😴", "أسيبك تقرأ.. أنا هنام شوية", "عيني بتقفل.. تصبح على خير", "كمّل أنت.. وأنا هنام 😴", "تصبح على خير يا بطل")
+        const val TEA_CYCLE = 20_000L
         const val INTRO_END = 4_500L
         const val CAP_END = 10_000L
         const val SLEEP_AFTER = 11_700L
