@@ -2,7 +2,7 @@
 
 > **BRANCH (owner decision 29 Nov): ALL accounts work ONLY on branch `r-00-5313`** (made from `fix/stats-and-name-clean` @ `f71163c`, which is frozen: do not push there any more). Before every push: `git fetch` + `git rebase origin/r-00-5313`, then `git push origin HEAD:r-00-5313` and verify with `git ls-remote --heads origin r-00-5313`. Build: `gh workflow run build_r.yml --ref r-00-5313` (only when the owner says "بيلد"). Where older entries say `fix/stats-and-name-clean`, read `r-00-5313`.
 
-> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING: nobody (stopped after round-3 redraw install, NEWEST-143; next: see TODO in NEWEST-143)
+> **WORK LOG RULE (owner 30 Nov, applies to EVERY account):** (1) The moment you start, add/replace the one-line block `## NOW WORKING (account, time): <what exactly>` directly under this note, commit + push it, so nobody else starts the same thing. (2) Log EVERY finished step, however small or big, in a NEWEST entry (what, which files, what is NOT done, how to continue) and push after each step, so another account can continue from exactly that spot. (3) When you stop, replace the NOW WORKING line with `## NOW WORKING: nobody (stopped at <step>)`.
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
@@ -38,7 +38,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after installing the night-cap yawn frames, NEWEST-149)
+## NOW WORKING (Claude, 1 Dec 10:10): owner feedback - (a) cobra must appear awake first and say goodnight before the chapter-sleep scene; (b) new look for the old coffee + heart reactions in the app; (c) hanging-from-top-of-phone entrance pose
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
