@@ -1,6 +1,12 @@
 package yokai.presentation.reader
 
 import androidx.compose.foundation.Image
+import kotlin.math.sign
+import kotlin.math.absoluteValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -357,11 +363,24 @@ private fun ReadTimeCard(readMillis: () -> Long) {
         // R (step 7): N chapters in a row (10, 20, 30, 50, 75 ... rarer and rarer) = the small dragon cheers you on instead
         val cheer = remember { eu.kanade.tachiyomi.util.RReactions.enabled() && eu.kanade.tachiyomi.util.RXp.isCheerCount(eu.kanade.tachiyomi.util.RXp.lastCombo) }
         // R (owner 1 Dec): tap the dragon = a small bubble with what was bought in the shop (combo protection / XP booster) to switch on
+        val ctx = androidx.compose.ui.platform.LocalContext.current
         val rPrefs = remember { Injekt.get<PreferencesHelper>() }
         var rMenu by remember { mutableStateOf(false) }
         var rTick by remember { mutableStateOf(0) }
+        // R (owner 1 Dec): turn the dragon with a drag (-1 = turned left .. 0 = front .. 1 = turned right): at +-1 he shows his back with the backpack
+        val backpackOn = remember { runCatching { rPrefs.rCardBackpack().get() && !rPrefs.rDragonsOff().get() }.getOrDefault(true) }
+        var rTurn by remember { mutableStateOf(0f) }
+        var rBagOpen by remember { mutableStateOf(false) }
+        val turnFrame = if (backpackOn) kotlin.math.round(kotlin.math.abs(rTurn) * 4f).toInt() else 0
         Box(contentAlignment = Alignment.Center) {
-            if (cheer) {
+            if (turnFrame > 0) {
+                val ids = intArrayOf(0, R.drawable.r_bp_1, R.drawable.r_bp_2, R.drawable.r_bp_3, R.drawable.r_bp_4)
+                Image(
+                    painter = painterResource(if (turnFrame >= 4 && rBagOpen) R.drawable.r_bp_5 else ids[turnFrame.coerceAtMost(4)]),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp).graphicsLayer(scaleX = if (rTurn < 0f) -1f else 1f),
+                )
+            } else if (cheer) {
                 var frame by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -431,7 +450,26 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                     modifier = Modifier.size(64.dp),
                 )
             }
-            RDragonItemOverlay(rPrefs, rTick, rMenu, onToggle = { rMenu = !rMenu }, onChanged = { rTick++ }, onDismiss = { rMenu = false })
+            RDragonItemOverlay(
+                rPrefs, rTick, rMenu, backpackOn, rTurn,
+                onTurn = { rTurn = it },
+                onTap = {
+                    // only the BACK view opens the bag (flap open + sound + the bubble)
+                    if (!backpackOn) {
+                        rMenu = !rMenu
+                    } else if (kotlin.math.abs(rTurn) >= 1f) {
+                        rBagOpen = true
+                        eu.kanade.tachiyomi.util.RBagSound.open(ctx)
+                        rMenu = true
+                    }
+                },
+                onChanged = { rTick++ },
+                onDismiss = {
+                    if (rBagOpen) eu.kanade.tachiyomi.util.RBagSound.close(ctx)
+                    rBagOpen = false
+                    rMenu = false
+                },
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column {
@@ -486,7 +524,10 @@ private fun BoxScope.RDragonItemOverlay(
     prefs: PreferencesHelper,
     tick: Int,
     menu: Boolean,
-    onToggle: () -> Unit,
+    backpackOn: Boolean,
+    turn: Float,
+    onTurn: (Float) -> Unit,
+    onTap: () -> Unit,
     onChanged: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -504,7 +545,34 @@ private fun BoxScope.RDragonItemOverlay(
     val boostLeft = prefs.rBoostUntil().get() - now
     val boostOn = boostLeft > 0
     // transparent layer over the dragon that takes the tap
-    Box(modifier = Modifier.matchParentSize().clickable { onToggle() })
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val dragPx = with(density) { 90.dp.toPx() }
+    var live by remember { mutableStateOf(turn) }
+    live = turn
+    val turnNow = androidx.compose.runtime.rememberUpdatedState(turn)
+    val tapNow = androidx.compose.runtime.rememberUpdatedState(onTap)
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .pointerInput(backpackOn) { detectTapGestures(onTap = {
+                    val tv = turnNow.value
+                    // no backpack: a tap opens the bubble; with it: a tap on the front turns him, a tap on the back opens the bag
+                    if (!backpackOn || tv.absoluteValue >= 1f) tapNow.value() else onTurn(if (tv == 0f) 1f else 0f)
+                }) }
+            .pointerInput(backpackOn) {
+                if (backpackOn) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dx ->
+                            change.consume()
+                            live = (live + dx / dragPx).coerceIn(-1f, 1f)
+                            onTurn(live)
+                        },
+                        onDragEnd = { onTurn(if (live.absoluteValue > 0.5f) live.sign else 0f) },
+                        onDragCancel = { onTurn(if (live.absoluteValue > 0.5f) live.sign else 0f) },
+                    )
+                }
+            },
+    )
     if (armed) Image(painter = painterResource(R.drawable.r_cb_shield_on), contentDescription = null, modifier = Modifier.size(22.dp).align(Alignment.BottomEnd))
     if (boostOn) Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(20.dp).align(Alignment.TopEnd))
     if (menu) {

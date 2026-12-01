@@ -468,6 +468,13 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rCardBackpack())
+                title = "التنين بين الشباتر: الشنطة"
+                rIcon(R.drawable.ic_r_bedtime)
+                summary = "في كارت نهاية الفصل: امسك التنين ولفّه يمين أو شمال فيدّيك ضهره ويظهر شنطته. اضغط على الشنطة تفتح (بصوت) وتطلع فقاعة بحاجاتك من الشوب (حماية الكومبو ومضاعف XP) تفعّلها منها."
+            }
+
+            switchPreference {
                 bindTo(preferences.rChapterSleep())
                 title = "التنين بين الشباتر: النعاس"
                 rIcon(R.drawable.ic_r_home)
