@@ -355,9 +355,9 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 }
             }
             Image(
-                painter = painterResource(if (frame) R.drawable.r_re_party else R.drawable.r_re_cheer),
+                painter = painterResource(if (frame) R.drawable.r_mst_party else R.drawable.r_mst_cheer),
                 contentDescription = null,
-                modifier = Modifier.size(84.dp),
+                modifier = Modifier.size(64.dp),
             )
         } else if (quick) {
             var frame by remember { mutableStateOf(false) }
@@ -368,9 +368,9 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                 }
             }
             Image(
-                painter = painterResource(if (frame) R.drawable.r_re_hysteric else R.drawable.r_re_kiki),
+                painter = painterResource(if (frame) R.drawable.r_mst_hysteric else R.drawable.r_mst_kiki),
                 contentDescription = null,
-                modifier = Modifier.size(84.dp),
+                modifier = Modifier.size(64.dp),
             )
         } else if (sleepOn) {
             // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen

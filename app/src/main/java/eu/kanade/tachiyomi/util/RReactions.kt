@@ -68,16 +68,18 @@ object RReactions {
 
     fun hang(activity: Activity) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        val w = 200.dpToPx
-        val h = (w * 360f / 395f).toInt()
+        // the SAME size as the little dragon (Settings > R > size): his picture box is that many dp, the dragon fills ~87% of it
+        val dragonDp = runCatching { Injekt.get<PreferencesHelper>().rDragonSize().get() }.getOrDefault(64).coerceIn(40, 160)
+        val h = (dragonDp * 0.87f).dpToPx.toInt()
+        val w = (h * 395f / 360f).toInt()
         val lineOff = (h * 22f / 360f)
         val ctx = activity
         val box = FrameLayout(ctx).apply { elevation = 14.dpToPx.toFloat() }
         val img = ImageView(ctx).apply { setImageResource(activity.resources.getIdentifier("r_hang", "drawable", activity.packageName)) }
         val bubble = android.widget.TextView(ctx).apply {
-            textSize = 13f
+            textSize = 11f
             setTextColor(0xFF222222.toInt())
-            setPadding(12.dpToPx, 6.dpToPx, 12.dpToPx, 6.dpToPx)
+            setPadding(9.dpToPx, 4.dpToPx, 9.dpToPx, 4.dpToPx)
             background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = 16.dpToPx.toFloat(); setStroke(2, 0xFF222222.toInt()) }
             visibility = android.view.View.INVISIBLE
         }

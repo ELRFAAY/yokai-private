@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-155 — hang dragon + card stickers at the little dragon's size (Claude, 1 Dec)
+Owner screenshot: the hanging dragon was HUGE (200 dp). Rule from owner: nothing bigger than the little dragon may appear. `RReactions.hang` now uses the dragon size setting (Settings > R > size, `rDragonSize`): box height = size*0.87 dp, smaller bubble text. The end-of-chapter card stickers (kiki/hysteric/cheer/party) now use `r_mst_*` (mascot-canvas versions) at 64 dp, the same as the card dragon (was `r_re_*` at 84 dp). Not built.
+
 ### NEWEST-154 — NO big stickers over the screen: the mascot himself turns into the reaction (Claude, 1 Dec)
 Owner: any big popping sticker is unwanted; the little dragon must change into that look at his own size. New `r_mst_<name>.webp` (17, one per `r_re_*`, 384 px mascot canvas, sticker height = `r_mascot_happy` height, bottom aligned) made by `branding/tools/make_mascot_stickers_2026_12_01.py` (re-run it after changing any `r_re_*`). `RMascotView.feel(name, holdMs)` swaps his frame to it (angry/cheer also say a line); `RReactions.pop()` no longer adds an overlay: it calls `MainActivity.rMascotFeel` (shows nothing when the mascot is not on screen: reader, Friday, sage). Supersedes NEWEST-153 fists. Still big: the Compose stickers on the end-of-chapter card (`ChapterTransition`: kiki/hysteric/party/cheer, 84 dp, they REPLACE the card's dragon). Not built.
 
