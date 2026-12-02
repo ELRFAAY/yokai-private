@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 14:30): investigation board - next: full zoomable board view ("عرض كامل"), then side-by-side picture workspace, then joint investigation. PDF/RTL/move mode done (NEWEST-188, not built)
 
+### NEWEST-193 — download cache retry after a failed scan (Claude, 2 Dec)
+- Owner: after a "Brotli decoder initialization failed" error the download badges, the banners in the downloaded filter and "downloaded" filter results vanished (files exist, chapters open fast, library intact). Cause = the download cache scan ended with an empty/failed index kept for `renewInterval`. Now a failed scan sets `retrySoon` (re-scan after ~20 s). Immediate remedy for the owner: Settings > Advanced > force download cache refresh. Library items were NOT deleted. Not compiled/built.
+
 ### NEWEST-192 — font size, chapter links in the info text, board drag direction (Claude, 2 Dec)
 1) Entry editor: `A-` / `A+` (`InfoFont`, 10..30 sp, saved in prefs `r_info`) applies to the text field, folded text and check box lines. 2) `ChapterLinks`: every "فصل N" / "الفصل N" / "chapter N" / "ch N" written in an info text becomes a BLUE tappable link under the text (as many chapters as written, in any number of entries); tap = `onOpenChapter(N)` = opens the reader on that chapter. NOT done: jumping to the manga's chapter list with that chapter highlighted (owner said "أو للمانجا جوه ويحدد الفصل ده"): needs a chapter-list highlight hook; also links are chips under the text, not coloured words inside the text field. 3) Board drag still reversed on his phone: pins now use `absoluteOffset` (never mirrored) on top of the LTR provider; if it is STILL reversed the cause is elsewhere (check the build he has: the LTR fix was in builds after a523b3e). Build 15bed4c (lists) was running; this commit needs its own build.
 

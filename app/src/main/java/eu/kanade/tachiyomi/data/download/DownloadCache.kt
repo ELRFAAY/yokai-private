@@ -266,6 +266,8 @@ class DownloadCache(
             it.invokeOnCompletion(onCancelling = true) { exception ->
                 if (exception != null && exception !is CancellationException) {
                     Logger.e(exception) { "DownloadCache: failed to create cache" }
+                    // R (owner 2 Dec): a failed scan left an EMPTY cache for an hour (badges and the downloaded filter vanished): look again soon
+                    retrySoon = true
                 }
                 // R: an empty scan (sources not ready) must not stay cached for an hour: look again in 20 s
                 lastRenew = if (retrySoon) {
