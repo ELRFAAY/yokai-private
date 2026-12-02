@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-184 — info page: search, types, pin, fold, chapter link (Claude, 2 Dec)
+- `Entry.type/pinned/chapter`; `EntriesPage` rewritten: search box (entries + chapter notes, chapter number matches too), type chips (عام/شخصية/قوة/مكان/حدث) as filter and per-entry dropdown, 📌 pin (pinned first), texts over 180 chars fold behind "المزيد", "عن الفصل" number + "فتح الفصل ▶" (`RMangaInfoActivity.openChapter` -> ReaderActivity.newIntent). Not compiled. TODO from owner list: chapter notes as board pins, text export, then build.
+
 ### NEWEST-183 — chapter number badge on the notes in ⓘ (Claude, 2 Dec)
 - `ChNote(url,name,text,number)`; each chapter note card in the info page shows a "فصل N" pill (number from `chapter_number`), sorted by number. Not compiled/built.
 

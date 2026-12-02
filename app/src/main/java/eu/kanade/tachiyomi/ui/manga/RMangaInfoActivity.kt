@@ -222,6 +222,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                             when (page) {
                                 0 -> EntriesPage(
                                     info.entries, chNotes,
+                                    onOpenChapter = { num -> openChapter(source, url, num) },
                                     onEditNote = { cu, text ->
                                         eu.kanade.tachiyomi.util.RChapterNotes.set(source, url, cu, text)
                                         chNotes = chNotes.mapNotNull { n -> if (n.url != cu) n else if (text.isBlank()) null else n.copy(text = text) }
@@ -243,6 +244,22 @@ class RMangaInfoActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /** Opens the reader on the chapter with this number (a toast when it is not in the database). */
+    private fun openChapter(source: Long, url: String, number: String) {
+        val n = number.toFloatOrNull() ?: return
+        kotlinx.coroutines.MainScope().launch {
+            val found = withContext(Dispatchers.IO) {
+                runCatching {
+                    val manga = Injekt.get<yokai.domain.manga.MangaRepository>().getMangaByUrlAndSource(url, source) ?: return@runCatching null
+                    val chapters = manga.id?.let { Injekt.get<yokai.domain.chapter.ChapterRepository>().getChapters(it, false) }.orEmpty()
+                    chapters.firstOrNull { it.chapter_number == n }?.let { manga to it }
+                }.getOrNull()
+            }
+            if (found == null) android.widget.Toast.makeText(this@RMangaInfoActivity, "الفصل ده مش موجود في القايمة", android.widget.Toast.LENGTH_SHORT).show()
+            else startActivity(eu.kanade.tachiyomi.ui.reader.ReaderActivity.newIntent(this@RMangaInfoActivity, found.first, found.second))
         }
     }
 
@@ -318,21 +335,61 @@ private fun AddTile(icon: ImageVector, label: String, modifier: Modifier = Modif
 }
 
 /** Page 1: any number of information entries (a title and a text each): power system, characters, timeline... */
+private val ENTRY_TYPES = listOf("" to "📄 عام", "char" to "👤 شخصية", "power" to "⚡ قوة", "place" to "📍 مكان", "event" to "📅 حدث")
+
+private fun typeLabel(t: String) = ENTRY_TYPES.firstOrNull { it.first == t }?.second ?: ENTRY_TYPES[0].second
+
+/**
+ * Page 1: search box, type filter, the chapter notes (with the chapter number), then any number of information entries
+ * (type, title, text, the chapter it is about, pinned on top). Long texts fold behind "المزيد".
+ */
 @Composable
 private fun EntriesPage(
     entries: List<RMangaInfo.Entry>,
     chNotes: List<ChNote>,
     onEditNote: (String, String) -> Unit,
+    onOpenChapter: (String) -> Unit,
     onChange: (List<RMangaInfo.Entry>) -> Unit,
 ) {
     var editingNote by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf<String?>(null) } // null = all types
+    val q = query.trim()
+    fun upd(id: String, f: (RMangaInfo.Entry) -> RMangaInfo.Entry) = onChange(entries.map { if (it.id == id) f(it) else it })
+    val shown = entries
+        .filter { (filter == null || it.type == filter) && (q.isEmpty() || it.title.contains(q, true) || it.text.contains(q, true)) }
+        .sortedByDescending { it.pinned } // stable: pinned first, the rest keep their order
+    val notesShown = chNotes.filter { filter == null && (q.isEmpty() || it.name.contains(q, true) || it.text.contains(q, true) || (it.number?.let { n -> fmtChapterNumber(n) == q } == true)) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         item {
-            AddTile(Icons.Outlined.NoteAdd, "معلومة جديدة", Modifier.fillMaxWidth().height(76.dp)) { onChange(listOf(RMangaInfo.Entry("", "")) + entries) }
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("ابحث في المعلومات والملاحظات...") },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            )
         }
-        if (chNotes.isNotEmpty()) {
-            item { Text("📝 ملاحظات الفصول (${chNotes.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
-            itemsIndexed(chNotes) { _, n ->
+        item {
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf<String?>(null) + ENTRY_TYPES.map { it.first }).forEach { t ->
+                    val sel = filter == t
+                    Text(
+                        if (t == null) "الكل" else typeLabel(t), fontSize = 13.sp,
+                        color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(50))
+                            .background(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { filter = t }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+        item {
+            AddTile(Icons.Outlined.NoteAdd, "معلومة جديدة", Modifier.fillMaxWidth().height(76.dp)) {
+                onChange(listOf(RMangaInfo.Entry("", "", type = filter ?: "")) + entries)
+            }
+        }
+        if (notesShown.isNotEmpty()) {
+            item { Text("📝 ملاحظات الفصول (${notesShown.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+            itemsIndexed(notesShown) { _, n ->
                 Surface(
                     shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
                     modifier = Modifier.fillMaxWidth().clickable { editingNote = n.url },
@@ -354,28 +411,61 @@ private fun EntriesPage(
             }
             item { HorizontalDivider() }
         }
-        itemsIndexed(entries) { i, e ->
+        itemsIndexed(shown, key = { _, e -> e.id }) { _, e ->
+            var open by remember(e.id) { mutableStateOf(e.text.length <= 180) }
+            var typeMenu by remember { mutableStateOf(false) }
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 4.dp, bottom = 12.dp)) {
+                Column(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = e.title, onValueChange = { v -> onChange(entries.mapIndexed { k, x -> if (k == i) x.copy(title = v) else x }) },
-                            placeholder = { Text("العنوان (نظام القوة، الشخصيات...)") }, singleLine = true, modifier = Modifier.weight(1f),
+                        Box {
+                            Text(
+                                typeLabel(e.type), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface).clickable { typeMenu = true }.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                            DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
+                                ENTRY_TYPES.forEach { (k, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { typeMenu = false; upd(e.id) { it.copy(type = k) } }) }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "📌", fontSize = 18.sp,
+                            modifier = Modifier.graphicsLayer(alpha = if (e.pinned) 1f else 0.3f).clickable { upd(e.id) { it.copy(pinned = !it.pinned) } }.padding(8.dp),
                         )
                         Dots(
                             MaterialTheme.colorScheme.onSurfaceVariant,
                             buildList {
+                                val i = entries.indexOfFirst { it.id == e.id }
                                 if (i > 0) add(mi("تحريك لفوق") { onChange(entries.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) }) })
-                                if (i < entries.size - 1) add(mi("تحريك لتحت") { onChange(entries.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) }) })
-                                add(mi("حذف") { onChange(entries.filterIndexed { k, _ -> k != i }) })
+                                if (i in 0 until entries.size - 1) add(mi("تحريك لتحت") { onChange(entries.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) }) })
+                                add(mi("حذف") { onChange(entries.filter { it.id != e.id }) })
                             },
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = e.text, onValueChange = { v -> onChange(entries.mapIndexed { k, x -> if (k == i) x.copy(text = v) else x }) },
-                        placeholder = { Text("اكتب المعلومة...") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                        value = e.title, onValueChange = { v -> upd(e.id) { it.copy(title = v) } },
+                        placeholder = { Text("العنوان (نظام القوة، اسم الشخصية...)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                     )
+                    Spacer(Modifier.height(8.dp))
+                    if (open) {
+                        OutlinedTextField(
+                            value = e.text, onValueChange = { v -> upd(e.id) { it.copy(text = v) } },
+                            placeholder = { Text("اكتب المعلومة...") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                        )
+                        if (e.text.length > 180) Text("أقل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = false }.padding(vertical = 6.dp, horizontal = 4.dp))
+                    } else {
+                        Text(e.text.take(180) + "…", modifier = Modifier.padding(end = 8.dp))
+                        Text("المزيد", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = true }.padding(vertical = 6.dp, horizontal = 4.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                        Text("عن الفصل:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(
+                            value = e.chapter, onValueChange = { v -> upd(e.id) { it.copy(chapter = v.filter { c -> c.isDigit() || c == '.' }) } },
+                            singleLine = true, placeholder = { Text("رقم") }, modifier = Modifier.padding(horizontal = 8.dp).width(100.dp),
+                        )
+                        if (e.chapter.isNotBlank()) {
+                            Text("فتح الفصل ▶", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onOpenChapter(e.chapter) }.padding(8.dp))
+                        }
+                    }
                 }
             }
         }
@@ -877,6 +967,11 @@ object RMangaInfo {
         val id: String = java.util.UUID.randomUUID().toString().take(8),
         val x: Float = -1f,
         val y: Float = -1f,
+        /** "" general, char, power, place, event */
+        val type: String = "",
+        val pinned: Boolean = false,
+        /** the chapter number this information is about ("" = none) */
+        val chapter: String = "",
     )
 
     /** A string between two nodes of this manga's board (node id = picture file name or note id); [color] indexes the string colours. */
@@ -924,6 +1019,7 @@ object RMangaInfo {
                 eo.optString("title"), eo.optString("text"),
                 if (id.isBlank()) java.util.UUID.randomUUID().toString().take(8) else id,
                 eo.optDouble("x", -1.0).toFloat(), eo.optDouble("y", -1.0).toFloat(),
+                eo.optString("type"), eo.optBoolean("pinned", false), eo.optString("chapter"),
             )
         }
         // the first version had a power-system text and a notes text
@@ -949,7 +1045,7 @@ object RMangaInfo {
             o.put("title", info.title)
             o.put("source", info.source)
             o.put("url", info.url)
-            o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble())) } })
+            o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("type", it.type).put("pinned", it.pinned).put("chapter", it.chapter)) } })
             o.put("ext", JSONArray().apply {
                 info.ext.forEach { put(JSONObject().put("node", it.node).put("source", it.source).put("url", it.url).put("title", it.title).put("otherNode", it.otherNode).put("label", it.label)) }
             })
