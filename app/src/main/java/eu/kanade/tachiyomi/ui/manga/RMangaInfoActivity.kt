@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,6 +83,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -88,6 +91,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1327,6 +1331,11 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
     var linkMode by remember { mutableStateOf(false) }
     // R (owner 2 Dec): the pictures stay where they are; they move only while this mode is on
     var moveMode by remember { mutableStateOf(false) }
+    // zoom / pan of the board (R, owner 2 Dec: the board must show on the whole screen, pinch to zoom, drag to move)
+    var scale by remember { mutableStateOf(0f) } // 0 = not fitted yet
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var fitTick by remember { mutableStateOf(0) }
+    var arrangeAsk by remember { mutableStateOf(false) }
     // a pin that has no saved place gets its first place once and for all (it used to be recomputed from its index, so pins shifted)
     LaunchedEffect(nodes) {
         var placed = false
@@ -1367,7 +1376,9 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
                 modifier = Modifier.clickable { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }.padding(10.dp),
             )
-            Text("عرض كامل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = true }.padding(10.dp))
+            Text("ملاءمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { fitTick++ }.padding(10.dp))
+            Text("ترتيب", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { if (nodes.isNotEmpty()) arrangeAsk = true }.padding(10.dp))
+            Text("قائمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = true }.padding(10.dp))
         }
         if (nodes.isEmpty()) {
             Text(
@@ -1377,8 +1388,45 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         }
         // the board is always left-to-right: in the RTL app the pins were mirrored while the strings and the drag were not
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF5D4037)).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
-            Box(modifier = Modifier.size(900.dp, 1400.dp)) {
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF5D4037)).clipToBounds()) {
+            val areaW = constraints.maxWidth.toFloat()
+            val areaH = constraints.maxHeight.toFloat()
+            // the scale at which the whole board is on the screen
+            val fit = minOf(areaW / (900f * density), areaH / (1400f * density)).coerceAtLeast(0.05f)
+            fun clampPan(p: Offset, sc: Float): Offset {
+                val bw = 900f * density * sc
+                val bh = 1400f * density * sc
+                val x = if (bw <= areaW) (areaW - bw) / 2f else p.x.coerceIn(areaW - bw, 0f)
+                val y = if (bh <= areaH) (areaH - bh) / 2f else p.y.coerceIn(areaH - bh, 0f)
+                return Offset(x, y)
+            }
+            LaunchedEffect(fit, fitTick) {
+                scale = fit
+                pan = clampPan(Offset.Zero, fit)
+            }
+            val sc = if (scale == 0f) fit else scale
+            val shownPan = if (scale == 0f) clampPan(Offset.Zero, fit) else pan
+            Box(
+                modifier = Modifier.matchParentSize().pointerInput(fit) {
+                    detectTransformGestures { centroid, panChange, zoom, _ ->
+                        val s0 = if (scale == 0f) fit else scale
+                        val s1 = (s0 * zoom).coerceIn(fit * 0.8f, 4f)
+                        // the point under the fingers stays under the fingers while zooming
+                        val moved = centroid - (centroid - pan) * (s1 / s0) + panChange
+                        scale = s1
+                        pan = clampPan(moved, s1)
+                    }
+                },
+            ) {
+            Box(
+                modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(900.dp, 1400.dp).graphicsLayer {
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = sc
+                    scaleY = sc
+                    translationX = shownPan.x
+                    translationY = shownPan.y
+                },
+            ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     infoNow.value.links.forEach { l ->
                         val na = nodesNow.value.firstOrNull { it.id == l.a }
@@ -1455,8 +1503,47 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                     }
                 }
             }
+            }
         }
         }
+    }
+
+    // auto-arrange: tied pins stay together, in tidy rows; strings and notes are untouched
+    if (arrangeAsk) {
+        AlertDialog(
+            onDismissRequest = { arrangeAsk = false },
+            title = { Text("ترتيب الدبابيس تلقائيًا؟") },
+            text = { Text("هيتغير مكان كل الدبابيس: المربوطين ببعض هيتحطوا جنب بعض في صفوف مرتبة. الخيوط والمعلومات مش هتتأثر.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    arrangeAsk = false
+                    val ids = nodesNow.value.map { it.id }
+                    val parent = HashMap<String, String>()
+                    ids.forEach { parent[it] = it }
+                    fun find(x: String): String {
+                        var r = x
+                        while (parent[r] != r) r = parent[r]!!
+                        return r
+                    }
+                    infoNow.value.links.forEach { l ->
+                        if (parent.containsKey(l.a) && parent.containsKey(l.b)) parent[find(l.a)] = find(l.b)
+                    }
+                    val groups = ids.groupBy { find(it) }.values.sortedByDescending { it.size }
+                    val cols = 5
+                    var rows = 0
+                    groups.forEach { rows += (it.size + cols - 1) / cols }
+                    val cellH = if (rows <= 1) 150f else minOf(150f, 1266f / (rows - 1))
+                    var row = 0
+                    groups.forEach { g ->
+                        g.forEachIndexed { i, id -> pos[id] = Offset(16f + (i % cols) * 170f, 24f + (row + i / cols) * cellH) }
+                        row += (g.size + cols - 1) / cols
+                    }
+                    saveAll()
+                    fitTick++
+                }) { Text("رتّب") }
+            },
+            dismissButton = { TextButton(onClick = { arrangeAsk = false }) { Text("إلغاء") } },
+        )
     }
 
     // one pin opened: its content + everything tied to it
