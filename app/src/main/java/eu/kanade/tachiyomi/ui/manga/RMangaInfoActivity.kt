@@ -871,21 +871,21 @@ private fun EntriesPage(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text("📝 ملاحظات الفصول (${notesShown.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
             }
-            itemsIndexed(notesShown) { _, n ->
-                Surface(
-                    shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth().clickable { editingNote = n.url },
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+            // owner 2 Dec: the chapter notes stay a plain list (full-width rows), not cards in the grid
+            itemsIndexed(notesShown, span = { _, _ -> GridItemSpan(maxLineSpan) }) { _, n ->
+                Column(modifier = Modifier.fillMaxWidth().clickable { editingNote = n.url }.padding(vertical = 8.dp, horizontal = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         if (n.number != null) {
                             Text(
                                 "فصل ${fmtChapterNumber(n.number)}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 10.dp, vertical = 2.dp),
                             )
+                            Spacer(Modifier.width(8.dp))
                         }
-                        Text(n.name, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-                        Text(n.text, fontSize = 12.sp, maxLines = 3, modifier = Modifier.padding(top = 2.dp))
+                        Text(n.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     }
+                    Text(n.text, modifier = Modifier.padding(top = 4.dp))
+                    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }

@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 
+### NEWEST-197 — chapter notes back to a plain list (Claude, 2 Dec)
+- Owner 21:26: chapter notes must NOT be blue cards in the grid: now full-width list rows (`itemsIndexed(notesShown, span = full)`) with the chapter pill, name, text and a divider. Chapter references: `CHAPTER_REF` already matches "فصل N" anywhere in an entry text (also right after a hashtag, e.g. "#مهم فصل 31"), shown as blue "فصل N ▶" links under the text in the editor. Owner asked for look suggestions for the whole ⓘ (glass? colours? background): answered in chat, nothing built yet. Not compiled/built.
+
 ### NEWEST-196 — info page as a 2-column card grid + pictures inside entries (Claude, 2 Dec)
 - Owner picked layout option 2. `RMangaInfo.Entry.pics` (file names in the info folder, JSON "pics"). `EntriesPage(dir, ...)` = LazyVerticalGrid(2): search + type chips + add tile + entry cards (first picture or type emoji, 📌, "🖼 n", chapter pill, title, 2 text lines) + blue chapter-note cards. Tap a card -> `EntryDialog` (full screen editor: type, pin, pictures strip with add/remove/zoom, title, list buttons + autoList text field, CheckLines, ChapterLinks, chapter number, delete with confirm). Picker target `entry:<id>`. The old inline editing and move up/down are gone (pin replaces ordering). NOT done: entry pictures are not drawn on the board nodes / PDF / text export. Not compiled/built.
 
