@@ -29,8 +29,10 @@ class PreferenceBackupCreator(
     private val sourceManager: SourceManager = Injekt.get(),
     private val preferenceStore: PreferenceStore = Injekt.get(),
 ) {
-    fun createApp(includePrivatePreferences: Boolean): List<BackupPreference> {
-        return (preferenceStore.getAll().toBackupPreferences() + rExtras())
+    fun createApp(includePrivatePreferences: Boolean, includeR: Boolean = true): List<BackupPreference> {
+        val plain = preferenceStore.getAll().toBackupPreferences()
+        // R: "الإضافات" off = leave out every setting WE added (r_...) and the extra files
+        return (if (includeR) plain + rExtras() else plain.filter { !it.key.startsWith("r_") })
             .withPrivatePreferences(includePrivatePreferences)
     }
 

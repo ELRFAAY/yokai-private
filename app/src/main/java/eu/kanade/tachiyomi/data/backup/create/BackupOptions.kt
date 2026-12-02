@@ -15,6 +15,7 @@ data class BackupOptions(
     val customInfo: Boolean = true,
     val readManga: Boolean = true,
     val includePrivate: Boolean = true, // R: everything as it is (private settings too)
+    val rExtras: Boolean = true, // R (owner 2 Dec): everything WE added: R settings, profile, covers, (i) screens, pinned, hidden lists
 ) {
     fun asBooleanArray() = booleanArrayOf(
         libraryEntries,
@@ -27,6 +28,7 @@ data class BackupOptions(
         customInfo,
         readManga,
         includePrivate,
+        rExtras,
     )
 
     companion object {
@@ -41,6 +43,7 @@ data class BackupOptions(
             MR.strings.custom_manga_info,
             MR.strings.all_read_manga,
             MR.strings.backup_private_pref,
+            MR.strings.backup_r_extras,
         )
 
         fun getEntries() = persistentListOf(
@@ -99,6 +102,11 @@ data class BackupOptions(
                 getter = BackupOptions::includePrivate,
                 setter = { options, enabled -> options.copy(includePrivate = enabled) },
             ),
+            Entry(
+                label = MR.strings.backup_r_extras,
+                getter = BackupOptions::rExtras,
+                setter = { options, enabled -> options.copy(rExtras = enabled) },
+            ),
         )
 
         fun fromBooleanArray(array: BooleanArray): BackupOptions = BackupOptions(
@@ -112,6 +120,7 @@ data class BackupOptions(
             array[7],
             array[8],
             array[9],
+            array.getOrElse(10) { true }, // older saved option arrays have 10 entries
         )
     }
 

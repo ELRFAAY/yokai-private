@@ -127,7 +127,7 @@ class BackupCreator(
     private fun backupAppPreferences(options: BackupOptions): List<BackupPreference> {
         if (!options.appPrefs) return emptyList()
 
-        return preferenceBackupCreator.createApp(includePrivatePreferences = options.includePrivate)
+        return preferenceBackupCreator.createApp(includePrivatePreferences = options.includePrivate, includeR = options.rExtras)
     }
 
     private fun backupSourcePreferences(options: BackupOptions): List<BackupSourcePreferences> {

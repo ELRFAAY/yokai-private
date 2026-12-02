@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-181 — backup option "الإضافات" (Claude, 2 Dec)
+- `BackupOptions.rExtras` (11th flag; `fromBooleanArray` tolerates old 10-entry arrays), label `backup_r_extras` in base strings.xml (Arabic text), `PreferenceBackupCreator.createApp(includePrivate, includeR)`: off = every `r_` pref and the extras (profile pictures, hidden lists, (i) screens, pinned, custom covers) are left out. Note: it rides on "app settings": if that one is off the extras are not saved either. Restore needs no change. Not compiled/built.
+
 ### NEWEST-180 — investigation mode inside ⓘ (Claude, 2 Dec)
 - (The previous account left nothing unpushed: last commit before this was NEWEST-179.) `RMangaInfoActivity`: 4th tab "التحقيق" = `InvestigationPage` (cork board with notes + pictures + maps as pins, drag to move, colour strings red/blue/green/yellow in "ربط" mode, tap pin = dialog with content + linked pins + cross-manga links, "عرض كامل" dialog). Data: `Entry(id,x,y)`, `Link(a,b,color)`, `Ext(node,source,url,title,otherNode,label)` (saved on BOTH mangas' info.json), `Info.title/source/url` so another manga can open this one (`RMangaInfo.listOthers`). Old `BoardDialog` removed. Never compiled locally; not built yet (owner says when).
 
