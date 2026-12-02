@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 
+### NEWEST-199 — link icon: tie a manga to another manga of the same world (Claude, 2 Dec)
+- Owner 21:31. `Info.related: List<Rel(source,url,title)>` (JSON "related", saved on BOTH sides; the other side's folder is created with title/source/url even when it has no info). Chain-link icon in the ⓘ header (left of the ⋮) opens `LinkMangaDialog`: type a name -> results from `MangaRepository.getMangaList()` with covers (`MangaCover(m.cover())`) -> tap links; the linked list opens each manga's ⓘ or unlinks (✕). Linked mangas show up in "ربط بمانجا تانية" of the board (listOthers) so pins can be tied across them = the shared board. NOT done: one merged board view of all linked mangas. Not compiled; build started next (owner: poll every 10 min).
+
 ### NEWEST-198 — info screen colours: pure black + logo green (Claude, 2 Dec)
 - Owner chose option 1 (dark calm): `RInfoTheme` in RMangaInfoActivity wraps YokaiTheme and overrides the colour scheme: background/surface black, cards #141414, accent = logo green #51D163 (sampled from branding/icon-source.jpg), text #EDEDED, dialogs #1C1C1C. Used by the whole screen incl. dialogs. NOT done: per-type colour strip on cards, "blurred banner background" option, settings switch for styles. Not compiled/built.
 

@@ -51,6 +51,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -106,6 +107,8 @@ import androidx.compose.ui.window.DialogProperties
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.setThemeByPref
+import yokai.domain.manga.models.cover
+import yokai.presentation.manga.components.MangaCover
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -179,15 +182,20 @@ class RMangaInfoActivity : AppCompatActivity() {
             val pager = rememberPagerState(pageCount = { 4 })
             val scope = rememberCoroutineScope()
             var headMenu by remember { mutableStateOf(false) }
+            var showLink by remember { mutableStateOf(false) }
             RInfoTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(modifier = Modifier.fillMaxSize()) {
+                        if (showLink) LinkMangaDialog(source, url, info, { update(it) }) { showLink = false }
                         // banner, with the round picture on its bottom edge (middle) and the name under it
                         Box(modifier = Modifier.fillMaxWidth().height(160.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
                             if (info.banner.isNotBlank()) Pic(File(dir, info.banner), Modifier.fillMaxSize(), 1400, ContentScale.Crop)
                             Row(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Scrim { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White, modifier = Modifier.clickable { finish() }.padding(10.dp)) }
                                 Spacer(Modifier.weight(1f))
+                                // the chain link: tie this manga to another one of the same world
+                                Scrim { Icon(Icons.Outlined.Link, null, tint = Color.White, modifier = Modifier.clickable { showLink = true }.padding(10.dp)) }
+                                Spacer(Modifier.width(8.dp))
                                 Box {
                                     Scrim { Icon(Icons.Filled.MoreVert, null, tint = Color.White, modifier = Modifier.clickable { headMenu = true }.padding(10.dp)) }
                                     DropdownMenu(expanded = headMenu, onDismissRequest = { headMenu = false }) {
@@ -754,6 +762,97 @@ private fun RInfoTheme(content: @Composable () -> Unit) {
             outline = Color(0xFF3A3A3A), outlineVariant = Color(0xFF262626),
         )
         MaterialTheme(colorScheme = cs, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { content() }
+    }
+}
+
+/**
+ * "Link to another manga" (owner 2 Dec): the chain-link icon at the top of the info screen. Manga / manhwa of the same world (stories apart in
+ * time) are tied together; the other one does NOT need to have any information yet. Type a name, pick it from the list with its cover.
+ * The link is saved on BOTH sides, the linked ones open from here, and their boards can be tied pin to pin (التحقيق > ربط بمانجا تانية).
+ */
+@Composable
+private fun LinkMangaDialog(source: Long, url: String, info: RMangaInfo.Info, update: (RMangaInfo.Info) -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var all by remember { mutableStateOf(emptyList<eu.kanade.tachiyomi.domain.manga.models.Manga>()) }
+    var query by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        all = withContext(Dispatchers.IO) { runCatching { Injekt.get<yokai.domain.manga.MangaRepository>().getMangaList() }.getOrDefault(emptyList()) }
+    }
+    val linked = info.related
+    fun isLinked(m: eu.kanade.tachiyomi.domain.manga.models.Manga) = linked.any { it.source == m.source && it.url == m.url }
+    val q = query.trim()
+    val results = if (q.isEmpty()) emptyList() else all
+        .filter { it.title.contains(q, true) && !(it.source == source && it.url == url) && !isLinked(it) }
+        .take(40)
+
+    fun link(m: eu.kanade.tachiyomi.domain.manga.models.Manga) {
+        val me = info
+        update(me.copy(related = me.related + RMangaInfo.Rel(m.source, m.url, m.title)))
+        val od = RMangaInfo.dir(ctx, m.source, m.url)
+        val oi = RMangaInfo.load(od)
+        RMangaInfo.save(
+            od,
+            oi.copy(
+                title = oi.title.ifBlank { m.title }, source = m.source, url = m.url,
+                related = if (oi.related.any { it.source == me.source && it.url == me.url }) oi.related else oi.related + RMangaInfo.Rel(me.source, me.url, me.title),
+            ),
+        )
+    }
+    fun unlink(r: RMangaInfo.Rel) {
+        update(info.copy(related = info.related.filterNot { it.source == r.source && it.url == r.url }))
+        val od = RMangaInfo.dir(ctx, r.source, r.url)
+        val oi = RMangaInfo.load(od)
+        RMangaInfo.save(od, oi.copy(related = oi.related.filterNot { it.source == info.source && it.url == info.url }))
+    }
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("✕", fontSize = 24.sp, modifier = Modifier.clickable { onClose() }.padding(10.dp))
+                    Text("ربط بمانجا / مانهوا", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+                }
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    placeholder = { Text("اكتب اسم المانجا اللي عايز تربطها...") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                )
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+                    if (results.isNotEmpty()) {
+                        item { Text("نتايج البحث", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+                        itemsIndexed(results) { _, m ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).clickable { link(m); query = "" }.padding(8.dp),
+                            ) {
+                                MangaCover(data = m.cover(), modifier = Modifier.width(48.dp).height(68.dp), contentDescription = m.title)
+                                Text(m.title, maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                                Text("ربط", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else if (q.isNotEmpty()) {
+                        item { Text("مفيش مانجا بالاسم ده في المكتبة.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    item { Text("المرتبطة (${linked.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp)) }
+                    if (linked.isEmpty()) item { Text("لسه مفيش. اكتب اسم فوق واختار.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    itemsIndexed(linked) { _, r ->
+                        val m = all.firstOrNull { it.source == r.source && it.url == r.url }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { RMangaInfoActivity.open(ctx, r.source, r.url, r.title) }.padding(8.dp),
+                        ) {
+                            if (m != null) MangaCover(data = m.cover(), modifier = Modifier.width(48.dp).height(68.dp), contentDescription = r.title)
+                            else Box(modifier = Modifier.width(48.dp).height(68.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surface))
+                            Text(r.title, maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                            Text("فتح ▶", color = MaterialTheme.colorScheme.primary)
+                            Text("✕", fontSize = 18.sp, modifier = Modifier.clickable { unlink(r) }.padding(12.dp))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1550,6 +1649,9 @@ object RMangaInfo {
         val pics: List<String> = emptyList(),
     )
 
+    /** Another manga of the same world this one is tied to. */
+    data class Rel(val source: Long, val url: String, val title: String)
+
     /** A string between two nodes of this manga's board (node id = picture file name or note id); [color] indexes the string colours. */
     data class Link(val a: String, val b: String, val color: Int = 0)
 
@@ -1565,6 +1667,7 @@ object RMangaInfo {
         val ext: List<Ext> = emptyList(),
         /** board positions of the chapter-note pins (chapter url -> x, y in dp) */
         val cpos: Map<String, Pair<Float, Float>> = emptyMap(),
+        val related: List<Rel> = emptyList(),
         // who this folder belongs to (so another manga can link here and open it)
         val title: String = "",
         val source: Long = 0L,
@@ -1612,9 +1715,11 @@ object RMangaInfo {
         if (xa != null) for (i in 0 until xa.length()) xa.optJSONObject(i)?.let {
             ext += Ext(it.optString("node"), it.optLong("source"), it.optString("url"), it.optString("title"), it.optString("otherNode"), it.optString("label"))
         }
+        val related = mutableListOf<Rel>()
+        o.optJSONArray("related")?.let { ra -> for (i in 0 until ra.length()) ra.optJSONObject(i)?.let { related += Rel(it.optLong("source"), it.optString("url"), it.optString("title")) } }
         val cpos = HashMap<String, Pair<Float, Float>>()
         o.optJSONObject("cpos")?.let { co -> co.keys().forEach { k -> co.optJSONArray(k)?.let { a -> cpos[k] = a.optDouble(0).toFloat() to a.optDouble(1).toFloat() } } }
-        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, cpos, o.optString("title"), o.optLong("source"), o.optString("url"))
+        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, cpos, related, o.optString("title"), o.optLong("source"), o.optString("url"))
     }.getOrDefault(Info())
 
     fun save(dir: File, info: Info) {
@@ -1624,6 +1729,7 @@ object RMangaInfo {
             o.put("banner", info.banner)
             o.put("avatar", info.avatar)
             o.put("title", info.title)
+            o.put("related", JSONArray().apply { info.related.forEach { put(JSONObject().put("source", it.source).put("url", it.url).put("title", it.title)) } })
             o.put("cpos", JSONObject().apply { info.cpos.forEach { (k, v) -> put(k, JSONArray().put(v.first.toDouble()).put(v.second.toDouble())) } })
             o.put("source", info.source)
             o.put("url", info.url)
