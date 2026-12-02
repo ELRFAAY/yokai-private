@@ -6,6 +6,14 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+## NOW WORKING (Claude, 2 Dec ~12:00 UTC): investigation board of the manga ⓘ screen: (1) PDF export, (2) RTL fix (strings follow the pins, drag not mirrored), pins fixed + a "تحريك" move mode. Next in line (NOT started): full-board zoom/pan view, manual compare workspace, joint investigation.
+
+### NEWEST-187 — owner input 2 Dec (recorded BEFORE working): investigation board requests (Claude)
+- Owner words (dictated, Arabic), in the order he gave them: **before anything the export must be PDF**: it takes the pictures and everything so he can send it as a file; it starts with the **banner, the cover picture and the manga name**, then gradually everything else. **Strings**: the string does not take the place of the picture (does not follow the pin) and when he drags a picture it moves the opposite way (right -> goes left). **Pictures must stay fixed** and move only in a "move mode" where he sets the strings and positions himself. **"عرض كامل"** should be a full view of the investigation board (the whole board, he can zoom and move freely and edit), not a list. **Two pictures must not be merged/stacked automatically**: he wants to enter a workspace and place them side by side, compare, rotate them by hand, and **save when he wants**. **Joint investigation**: tying two different manhwas (example: events 100 years apart) must offer a second option, e.g. "تحقيق مشترك".
+- Findings (code read, not compiled): in `InvestigationPage` the pins use `Modifier.offset { IntOffset }` which is mirrored in an RTL layout, while the `Canvas` that draws the strings and `detectDragGestures` use physical x: that is exactly the reported bug (strings off the pins, drag reversed). New pins with no saved x/y get `def(index)` positions, so they shift when entries are added/removed, and drag is always on.
+- Build: `build_r.yml` exists only on `r-00-5313`, not on `main`, so the GitHub UI has no "Run workflow" button for it; dispatch it with the API/`gh` (`POST /repos/ELRFAAY/yokai-private/actions/workflows/build_r.yml/dispatches` with `{"ref":"r-00-5313"}`). Tip `16c178d` (NEWEST-186) was already built green: run `46853500518`.
+- The owner pasted a GitHub token in the chat for this session. It is not written in any file. Ask him to revoke it when we are done.
+
 ### NEWEST-184 — info page: search, types, pin, fold, chapter link (Claude, 2 Dec)
 - `Entry.type/pinned/chapter`; `EntriesPage` rewritten: search box (entries + chapter notes, chapter number matches too), type chips (عام/شخصية/قوة/مكان/حدث) as filter and per-entry dropdown, 📌 pin (pinned first), texts over 180 chars fold behind "المزيد", "عن الفصل" number + "فتح الفصل ▶" (`RMangaInfoActivity.openChapter` -> ReaderActivity.newIntent). Not compiled. TODO from owner list: chapter notes as board pins, text export, then build.
 
@@ -156,7 +164,7 @@ Sheet 582360 (3x3, saved as `branding/mascot-models/new-sheets-2026-11-30/G11-re
 - Still old look: `r_g_07`, `r_cs_b5..b8`, `r_cs_s5`, `r_sd_*`, `r_se_*`, `r_cobra_pow_*`; also frames-extension (12 frames) not done: sheets came with 7/8 cells only.
 - Notes: G9 cells 9-12 pose differs from 1-8; h3/e2 sheet captions had a wrong label on cell 5 (ignored, order kept). No build yet.
 
-## NOW WORKING: nobody (stopped after NEWEST-180 investigation mode; next = chapter notes + fast-scroll reverse + combo card/tea/hang fixes)
+## (old marker, superseded by the NOW WORKING line at the top) NOW WORKING: nobody (stopped after NEWEST-180 investigation mode; next = chapter notes + fast-scroll reverse + combo card/tea/hang fixes)
 
 
 Read ONLY this file when starting a session or when another account takes over. Older history, every owner input (#1-#30), branch map and the full change log are in `YOKAI_HANDOFF_ARCHIVE.md` (open it only for a specific old detail). Keep this file under ~100 lines: when something becomes history, move it to the archive.
