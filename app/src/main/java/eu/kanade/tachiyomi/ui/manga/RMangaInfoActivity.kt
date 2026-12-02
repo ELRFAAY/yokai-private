@@ -372,7 +372,7 @@ private fun buildNodes(info: RMangaInfo.Info, chNotes: List<ChNote>): List<Node>
             val cp = info.cpos[c.url]
             all.add(Node("ch:" + c.url, c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name, null, c.text, cp?.first ?: -1f, cp?.second ?: -1f, def(all.size)))
         }
-        all
+    return all
 }
 
 private fun decodeScaled(file: File, maxPx: Int): android.graphics.Bitmap? = runCatching {
