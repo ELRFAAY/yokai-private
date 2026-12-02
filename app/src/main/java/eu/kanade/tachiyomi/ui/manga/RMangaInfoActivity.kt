@@ -630,6 +630,51 @@ private fun buildPdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: L
     doc.close()
 }
 
+// -------------------------------------------------------------------------------------------------------------
+// Lists in the information text (owner 2 Dec): "1. " numbering, "• " / "- " bullets, "[ ] " / "[x] " check boxes. Enter at the END of a list line
+// starts the next item (numbers count up, boxes start unchecked); Enter on an empty item ends the list.
+// -------------------------------------------------------------------------------------------------------------
+private val LIST_RE = Regex("""^(\s*)(?:(\d+)([.)])|([•\-*])|\[( |x|X)\]) (.*)$""")
+
+private fun autoList(old: String, new: String): String {
+    if (new.length != old.length + 1 || !new.endsWith("\n") || !new.startsWith(old)) return new // only: Enter pressed at the very end
+    val line = old.substringAfterLast('\n')
+    val m = LIST_RE.matchEntire(line) ?: return new
+    val indent = m.groupValues[1]
+    if (m.groupValues[6].isBlank()) return old.dropLast(line.length) // empty item: end of the list (remove the marker)
+    val next = when {
+        m.groupValues[2].isNotEmpty() -> "${m.groupValues[2].toInt() + 1}${m.groupValues[3]} "
+        m.groupValues[4].isNotEmpty() -> "${m.groupValues[4]} "
+        else -> "[ ] "
+    }
+    return new + indent + next
+}
+
+private fun appendLine(text: String, marker: String): String =
+    if (text.isEmpty() || text.endsWith("\n")) text + marker else "$text\n$marker"
+
+/** The check box lines of [text] as real, tappable check boxes (a tap rewrites that line's [ ] / [x]). */
+@Composable
+private fun CheckLines(text: String, onChange: (String) -> Unit) {
+    val lines = text.split("\n")
+    val boxes = lines.withIndex().filter { it.value.trimStart().let { t -> t.startsWith("[ ] ") || t.startsWith("[x] ") || t.startsWith("[X] ") } }
+    if (boxes.isEmpty()) return
+    Column(modifier = Modifier.padding(top = 4.dp, end = 8.dp)) {
+        boxes.forEach { (i, l) ->
+            val t = l.trimStart()
+            val checked = !t.startsWith("[ ] ")
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
+                val copy = lines.toMutableList()
+                copy[i] = l.replaceFirst(if (checked) Regex("\\[[xX]\\] ") else Regex("\\[ \\] "), if (checked) "[ ] " else "[x] ")
+                onChange(copy.joinToString("\n"))
+            }) {
+                androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = null)
+                Text(t.drop(4), modifier = Modifier.padding(start = 4.dp), textDecoration = if (checked) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+            }
+        }
+    }
+}
+
 /** A note written on a chapter: [number] is the chapter number (null when the chapter is no longer in the database). */
 private data class ChNote(val url: String, val name: String, val text: String, val number: Float?)
 
@@ -800,13 +845,21 @@ private fun EntriesPage(
                     )
                     Spacer(Modifier.height(8.dp))
                     if (open) {
+                        // owner 2 Dec: lists: buttons add a marker; Enter at the end of a list line continues it (1. 2. 3. / bullets / check boxes)
+                        Row(modifier = Modifier.padding(end = 8.dp)) {
+                            TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "[ ] ")) } }) { Text("☐ مربع") }
+                            TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "• ")) } }) { Text("• نقطة") }
+                            TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "1. ")) } }) { Text("1. رقم") }
+                        }
                         OutlinedTextField(
-                            value = e.text, onValueChange = { v -> upd(e.id) { it.copy(text = v) } },
+                            value = e.text, onValueChange = { v -> upd(e.id) { it.copy(text = autoList(it.text, v)) } },
                             placeholder = { Text("اكتب المعلومة...") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                         )
+                        CheckLines(e.text) { v -> upd(e.id) { it.copy(text = v) } }
                         if (e.text.length > 180) Text("أقل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = false }.padding(vertical = 6.dp, horizontal = 4.dp))
                     } else {
                         Text(e.text.take(180) + "…", modifier = Modifier.padding(end = 8.dp))
+                        CheckLines(e.text) { v -> upd(e.id) { it.copy(text = v) } }
                         Text("المزيد", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = true }.padding(vertical = 6.dp, horizontal = 4.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
@@ -829,7 +882,7 @@ private fun EntriesPage(
         AlertDialog(
             onDismissRequest = { editingNote = null },
             title = { Text(cur?.name.orEmpty()) },
-            text = { OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 4, modifier = Modifier.fillMaxWidth()) },
+            text = { OutlinedTextField(value = text, onValueChange = { text = autoList(text, it) }, minLines = 4, modifier = Modifier.fillMaxWidth()) },
             confirmButton = { TextButton(onClick = { onEditNote(cu, text); editingNote = null }) { Text("حفظ") } },
             dismissButton = { TextButton(onClick = { editingNote = null }) { Text("إلغاء") } },
         )

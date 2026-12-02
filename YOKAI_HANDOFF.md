@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 14:30): investigation board - next: full zoomable board view ("عرض كامل"), then side-by-side picture workspace, then joint investigation. PDF/RTL/move mode done (NEWEST-188, not built)
 
+### NEWEST-191 — lists in the information text: numbers, bullets, check boxes (Claude, 2 Dec)
+Owner asked: check boxes, or typing `1.` and Enter continues the numbering / bullets, in the investigation/information screens. `RMangaInfoActivity.kt`: helpers `autoList` (Enter at the END of a line starting `1. `/`1) `/`• `/`- `/`[ ] `/`[x] ` starts the next item: numbers count up, boxes start unchecked, Enter on an empty item ends the list), `appendLine`, `CheckLines` (lines starting `[ ] `/`[x] ` shown as real tappable check boxes under the text, a tap rewrites the line, struck through when done). Entry editor has 3 buttons: ☐ مربع / • نقطة / 1. رقم. Also applied to the chapter-note dialog (`autoList` only). Limit: auto-continue only when Enter is pressed at the very end of the text (mid-text Enter stays plain). Not on the board pins. Built after commit.
+
 ### NEWEST-190 — combo shield badge: bigger + readable (Claude, 2 Dec)
 Owner: the shield next to the card was tiny and its bubble text vanished (only a stray mark showed: the Column was as wide as the 24 dp icon so the clock text was clipped). `RComboBadges`: shield 24 -> 34 dp (booster 22 -> 30), bubble `wrapContentWidth(unbounded)` 11 sp, and TAP on the shield = a 5 s explanation ("الدرع بيحمي الكومبو لو وقفت قراية.. متبقي mm:ss" / used). Built right after.
 
