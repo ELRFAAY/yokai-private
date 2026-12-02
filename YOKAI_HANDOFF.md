@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 
+### NEWEST-196 — info page as a 2-column card grid + pictures inside entries (Claude, 2 Dec)
+- Owner picked layout option 2. `RMangaInfo.Entry.pics` (file names in the info folder, JSON "pics"). `EntriesPage(dir, ...)` = LazyVerticalGrid(2): search + type chips + add tile + entry cards (first picture or type emoji, 📌, "🖼 n", chapter pill, title, 2 text lines) + blue chapter-note cards. Tap a card -> `EntryDialog` (full screen editor: type, pin, pictures strip with add/remove/zoom, title, list buttons + autoList text field, CheckLines, ChapterLinks, chapter number, delete with confirm). Picker target `entry:<id>`. The old inline editing and move up/down are gone (pin replaces ordering). NOT done: entry pictures are not drawn on the board nodes / PDF / text export. Not compiled/built.
+
 ### NEWEST-195 — owner input 2 Dec 21:21 (recorded BEFORE working)
 - Branch for all work = `r-00-5313` (handoff + code). Owner wants: (1) pictures INSIDE information entries / notes in ⓘ; (2) the information list look redone ("شكلها خالص مش عاجبني") - layouts proposed in chat, owner picks; (3) no build yet. Still open from before: reverse fast-scroll handle, tall combo card text, tea walk, hang (reader), peek-from-bottom art.
 

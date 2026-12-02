@@ -158,11 +158,18 @@ class RMangaInfoActivity : AppCompatActivity() {
                         contentResolver.openInputStream(uri)?.use { inp -> f.outputStream().use { o -> inp.copyTo(o) } }
                         f.name
                     }
+                    when {
+                        target.startsWith("entry:") -> {
+                            val id = target.removePrefix("entry:")
+                            update(info.copy(entries = info.entries.map { if (it.id == id) it.copy(pics = it.pics + names) else it }))
+                        }
+                        else -> Unit
+                    }
                     when (target) {
                         "banner" -> update(info.copy(banner = names.first()))
                         "avatar" -> update(info.copy(avatar = names.first()))
                         "maps" -> update(info.copy(maps = info.maps + names.map { RMangaInfo.Cap("", it) }))
-                        else -> update(info.copy(images = info.images + names.map { RMangaInfo.Cap("", it) }))
+                        "images" -> update(info.copy(images = info.images + names.map { RMangaInfo.Cap("", it) }))
                     }
                 }
             }
@@ -229,7 +236,8 @@ class RMangaInfoActivity : AppCompatActivity() {
                         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                             when (page) {
                                 0 -> EntriesPage(
-                                    info.entries, chNotes,
+                                    dir, info.entries, chNotes,
+                                    onAddPics = { id -> target = "entry:$id"; picker.launch("image/*") },
                                     onOpenChapter = { num -> openChapter(source, url, num) },
                                     onEditNote = { cu, text ->
                                         eu.kanade.tachiyomi.util.RChapterNotes.set(source, url, cu, text)
@@ -766,36 +774,42 @@ private val ENTRY_TYPES = listOf("" to "📄 عام", "char" to "👤 شخصية
 private fun typeLabel(t: String) = ENTRY_TYPES.firstOrNull { it.first == t }?.second ?: ENTRY_TYPES[0].second
 
 /**
- * Page 1: search box, type filter, the chapter notes (with the chapter number), then any number of information entries
- * (type, title, text, the chapter it is about, pinned on top). Long texts fold behind "المزيد".
+ * Page 1 (owner 2 Dec, "option 2"): a grid of cards, two side by side. Each card = the entry's first picture (or its type icon), the title,
+ * two lines of text, a chapter pill and a pin mark. Tap a card = the full editor ([EntryDialog]): type, pin, pictures (any number), title,
+ * the text with lists / check boxes / chapter links, the chapter number. Search box + type chips on top; chapter notes are blue cards.
  */
 @Composable
 private fun EntriesPage(
+    dir: File,
     entries: List<RMangaInfo.Entry>,
     chNotes: List<ChNote>,
     onEditNote: (String, String) -> Unit,
     onOpenChapter: (String) -> Unit,
+    onAddPics: (String) -> Unit,
     onChange: (List<RMangaInfo.Entry>) -> Unit,
 ) {
     InfoFont.load(androidx.compose.ui.platform.LocalContext.current)
     var editingNote by remember { mutableStateOf<String?>(null) }
+    var editingId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf<String?>(null) } // null = all types
     val q = query.trim()
-    fun upd(id: String, f: (RMangaInfo.Entry) -> RMangaInfo.Entry) = onChange(entries.map { if (it.id == id) f(it) else it })
     val shown = entries
         .filter { (filter == null || it.type == filter) && (q.isEmpty() || it.title.contains(q, true) || it.text.contains(q, true)) }
         .sortedByDescending { it.pinned } // stable: pinned first, the rest keep their order
     val notesShown = chNotes.filter { filter == null && (q.isEmpty() || it.name.contains(q, true) || it.text.contains(q, true) || (it.number?.let { n -> fmtChapterNumber(n) == q } == true)) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
-        item {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2), contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize(),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("ابحث في المعلومات والملاحظات...") },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
             )
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (listOf<String?>(null) + ENTRY_TYPES.map { it.first }).forEach { t ->
                     val sel = filter == t
@@ -810,106 +824,87 @@ private fun EntriesPage(
             }
         }
         item {
-            AddTile(Icons.Outlined.NoteAdd, "معلومة جديدة", Modifier.fillMaxWidth().height(76.dp)) {
-                onChange(listOf(RMangaInfo.Entry("", "", type = filter ?: "")) + entries)
+            AddTile(Icons.Outlined.NoteAdd, "معلومة جديدة", Modifier.fillMaxWidth().aspectRatio(1.15f)) {
+                val fresh = RMangaInfo.Entry("", "", type = filter ?: "")
+                onChange(listOf(fresh) + entries)
+                editingId = fresh.id
+            }
+        }
+        itemsIndexed(shown, key = { _, e -> e.id }) { _, e ->
+            Surface(
+                shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().clickable { editingId = e.id },
+            ) {
+                Column {
+                    Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.15f)) {
+                        if (e.pics.isNotEmpty()) {
+                            Pic(File(dir, e.pics[0]), Modifier.fillMaxSize(), 600, ContentScale.Crop)
+                        } else {
+                            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                                Text(typeLabel(e.type).substringBefore(' '), fontSize = 40.sp)
+                            }
+                        }
+                        if (e.pinned) Text("📌", modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                        if (e.pics.size > 1) {
+                            Text(
+                                "🖼 ${e.pics.size}", color = Color.White, fontSize = 11.sp,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(50)).background(Color(0x88000000)).padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                        if (e.chapter.isNotBlank()) {
+                            Text(
+                                "فصل ${e.chapter}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(e.title.ifBlank { "بدون عنوان" }, fontWeight = FontWeight.Bold, maxLines = 2)
+                        if (e.text.isNotBlank()) {
+                            Text(e.text, fontSize = 12.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                        }
+                    }
+                }
             }
         }
         if (notesShown.isNotEmpty()) {
-            item { Text("📝 ملاحظات الفصول (${notesShown.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text("📝 ملاحظات الفصول (${notesShown.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+            }
             itemsIndexed(notesShown) { _, n ->
                 Surface(
                     shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
                     modifier = Modifier.fillMaxWidth().clickable { editingNote = n.url },
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (n.number != null) {
-                                Text(
-                                    "فصل ${fmtChapterNumber(n.number)}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 10.dp, vertical = 2.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text(n.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        }
-                        Text(n.text, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-            }
-            item { HorizontalDivider() }
-        }
-        itemsIndexed(shown, key = { _, e -> e.id }) { _, e ->
-            var open by remember(e.id) { mutableStateOf(e.text.length <= 180) }
-            var typeMenu by remember { mutableStateOf(false) }
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box {
+                        if (n.number != null) {
                             Text(
-                                typeLabel(e.type), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface).clickable { typeMenu = true }.padding(horizontal = 10.dp, vertical = 4.dp),
+                                "فصل ${fmtChapterNumber(n.number)}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 10.dp, vertical = 2.dp),
                             )
-                            DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
-                                ENTRY_TYPES.forEach { (k, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { typeMenu = false; upd(e.id) { it.copy(type = k) } }) }
-                            }
                         }
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "📌", fontSize = 18.sp,
-                            modifier = Modifier.graphicsLayer(alpha = if (e.pinned) 1f else 0.3f).clickable { upd(e.id) { it.copy(pinned = !it.pinned) } }.padding(8.dp),
-                        )
-                        Dots(
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                            buildList {
-                                val i = entries.indexOfFirst { it.id == e.id }
-                                if (i > 0) add(mi("تحريك لفوق") { onChange(entries.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) }) })
-                                if (i in 0 until entries.size - 1) add(mi("تحريك لتحت") { onChange(entries.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) }) })
-                                add(mi("حذف") { onChange(entries.filter { it.id != e.id }) })
-                            },
-                        )
-                    }
-                    OutlinedTextField(
-                        value = e.title, onValueChange = { v -> upd(e.id) { it.copy(title = v) } },
-                        placeholder = { Text("العنوان (نظام القوة، اسم الشخصية...)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    if (open) {
-                        // owner 2 Dec: lists: buttons add a marker; Enter at the end of a list line continues it (1. 2. 3. / bullets / check boxes)
-                        Row(modifier = Modifier.padding(end = 8.dp)) {
-                            TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "[ ] ")) } }) { Text("☐ مربع") }
-                            TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "• ")) } }) { Text("• نقطة") }
-                            TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "1. ")) } }) { Text("1. رقم") }
-                            val fctx = androidx.compose.ui.platform.LocalContext.current
-                            TextButton(onClick = { InfoFont.change(fctx, -1) }) { Text("A-") }
-                            TextButton(onClick = { InfoFont.change(fctx, +1) }) { Text("A+") }
-                        }
-                        OutlinedTextField(
-                            value = e.text, onValueChange = { v -> upd(e.id) { it.copy(text = autoList(it.text, v)) } },
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = InfoFont.sp.sp),
-                            placeholder = { Text("اكتب المعلومة...") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                        )
-                        CheckLines(e.text) { v -> upd(e.id) { it.copy(text = v) } }
-                        ChapterLinks(e.text, onOpenChapter)
-                        if (e.text.length > 180) Text("أقل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = false }.padding(vertical = 6.dp, horizontal = 4.dp))
-                    } else {
-                        Text(e.text.take(180) + "…", fontSize = InfoFont.sp.sp, modifier = Modifier.padding(end = 8.dp))
-                        CheckLines(e.text) { v -> upd(e.id) { it.copy(text = v) } }
-                        ChapterLinks(e.text, onOpenChapter)
-                        Text("المزيد", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = true }.padding(vertical = 6.dp, horizontal = 4.dp))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                        Text("عن الفصل:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(
-                            value = e.chapter, onValueChange = { v -> upd(e.id) { it.copy(chapter = v.filter { c -> c.isDigit() || c == '.' }) } },
-                            singleLine = true, placeholder = { Text("رقم") }, modifier = Modifier.padding(horizontal = 8.dp).width(100.dp),
-                        )
-                        if (e.chapter.isNotBlank()) {
-                            Text("فتح الفصل ▶", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onOpenChapter(e.chapter) }.padding(8.dp))
-                        }
+                        Text(n.name, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                        Text(n.text, fontSize = 12.sp, maxLines = 3, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
         }
+    }
+    editingId?.let { id ->
+        val cur = entries.firstOrNull { it.id == id }
+        if (cur == null) editingId = null
+        else EntryDialog(
+            dir, cur,
+            onUpdate = { f -> onChange(entries.map { if (it.id == id) f(it) else it }) },
+            onDelete = {
+                cur.pics.forEach { File(dir, it).delete() }
+                onChange(entries.filter { it.id != id })
+                editingId = null
+            },
+            onAddPics = { onAddPics(id) },
+            onOpenChapter = onOpenChapter,
+            onClose = { editingId = null },
+        )
     }
     editingNote?.let { cu ->
         val cur = chNotes.firstOrNull { it.url == cu }
@@ -920,6 +915,104 @@ private fun EntriesPage(
             text = { OutlinedTextField(value = text, onValueChange = { text = autoList(text, it) }, minLines = 4, modifier = Modifier.fillMaxWidth()) },
             confirmButton = { TextButton(onClick = { onEditNote(cu, text); editingNote = null }) { Text("حفظ") } },
             dismissButton = { TextButton(onClick = { editingNote = null }) { Text("إلغاء") } },
+        )
+    }
+}
+
+/** The full editor of one information entry (opened from its card). */
+@Composable
+private fun EntryDialog(
+    dir: File,
+    e: RMangaInfo.Entry,
+    onUpdate: ((RMangaInfo.Entry) -> RMangaInfo.Entry) -> Unit,
+    onDelete: () -> Unit,
+    onAddPics: () -> Unit,
+    onOpenChapter: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    var typeMenu by remember { mutableStateOf(false) }
+    var zoom by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("✕", fontSize = 24.sp, modifier = Modifier.clickable { onClose() }.padding(10.dp))
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        Text(
+                            typeLabel(e.type), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { typeMenu = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                        DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
+                            ENTRY_TYPES.forEach { (k, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { typeMenu = false; onUpdate { it.copy(type = k) } }) }
+                        }
+                    }
+                    Text(
+                        "📌", fontSize = 20.sp,
+                        modifier = Modifier.graphicsLayer(alpha = if (e.pinned) 1f else 0.3f).clickable { onUpdate { it.copy(pinned = !it.pinned) } }.padding(10.dp),
+                    )
+                    Dots(MaterialTheme.colorScheme.onSurfaceVariant, listOf(mi("حذف المعلومة") { confirmDelete = true }))
+                }
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    // pictures: any number, side by side
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AddTile(Icons.Outlined.AddPhotoAlternate, "صور", Modifier.size(110.dp)) { onAddPics() }
+                        e.pics.forEach { f ->
+                            Box(modifier = Modifier.size(110.dp).clip(MaterialTheme.shapes.medium)) {
+                                Pic(File(dir, f), Modifier.fillMaxSize().clickable { zoom = f }, 500, ContentScale.Crop)
+                                Text(
+                                    "✕", color = Color.White, fontSize = 14.sp,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(Color(0x99000000))
+                                        .clickable { File(dir, f).delete(); onUpdate { it.copy(pics = it.pics - f) } }.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = e.title, onValueChange = { v -> onUpdate { it.copy(title = v) } },
+                        placeholder = { Text("العنوان (نظام القوة، اسم الشخصية...)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
+                    // lists: buttons add a marker; Enter at the end of a list line continues it (1. 2. 3. / bullets / check boxes)
+                    Row {
+                        TextButton(onClick = { onUpdate { it.copy(text = appendLine(it.text, "[ ] ")) } }) { Text("☐ مربع") }
+                        TextButton(onClick = { onUpdate { it.copy(text = appendLine(it.text, "• ")) } }) { Text("• نقطة") }
+                        TextButton(onClick = { onUpdate { it.copy(text = appendLine(it.text, "1. ")) } }) { Text("1. رقم") }
+                        val fctx = androidx.compose.ui.platform.LocalContext.current
+                        TextButton(onClick = { InfoFont.change(fctx, -1) }) { Text("A-") }
+                        TextButton(onClick = { InfoFont.change(fctx, +1) }) { Text("A+") }
+                    }
+                    OutlinedTextField(
+                        value = e.text, onValueChange = { v -> onUpdate { it.copy(text = autoList(it.text, v)) } },
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = InfoFont.sp.sp),
+                        placeholder = { Text("اكتب المعلومة...") }, minLines = 5, modifier = Modifier.fillMaxWidth(),
+                    )
+                    CheckLines(e.text) { v -> onUpdate { it.copy(text = v) } }
+                    ChapterLinks(e.text, onOpenChapter)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 10.dp)) {
+                        Text("عن الفصل:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(
+                            value = e.chapter, onValueChange = { v -> onUpdate { it.copy(chapter = v.filter { c -> c.isDigit() || c == '.' }) } },
+                            singleLine = true, placeholder = { Text("رقم") }, modifier = Modifier.padding(horizontal = 8.dp).width(100.dp),
+                        )
+                        if (e.chapter.isNotBlank()) {
+                            Text("فتح الفصل ▶", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onOpenChapter(e.chapter) }.padding(8.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+    zoom?.let { f -> ZoomDialog(listOf(File(dir, f) to "")) { zoom = null } }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("حذف المعلومة؟") },
+            text = { Text("هتتمسح مع صورها.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("حذف") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("إلغاء") } },
         )
     }
 }
@@ -1431,6 +1524,8 @@ object RMangaInfo {
         val pinned: Boolean = false,
         /** the chapter number this information is about ("" = none) */
         val chapter: String = "",
+        /** picture file names (in the manga's info folder) shown on the card and in the editor */
+        val pics: List<String> = emptyList(),
     )
 
     /** A string between two nodes of this manga's board (node id = picture file name or note id); [color] indexes the string colours. */
@@ -1481,6 +1576,7 @@ object RMangaInfo {
                 if (id.isBlank()) java.util.UUID.randomUUID().toString().take(8) else id,
                 eo.optDouble("x", -1.0).toFloat(), eo.optDouble("y", -1.0).toFloat(),
                 eo.optString("type"), eo.optBoolean("pinned", false), eo.optString("chapter"),
+                eo.optJSONArray("pics")?.let { pa -> (0 until pa.length()).map { k -> pa.optString(k) } }.orEmpty(),
             )
         }
         // the first version had a power-system text and a notes text
@@ -1509,7 +1605,7 @@ object RMangaInfo {
             o.put("cpos", JSONObject().apply { info.cpos.forEach { (k, v) -> put(k, JSONArray().put(v.first.toDouble()).put(v.second.toDouble())) } })
             o.put("source", info.source)
             o.put("url", info.url)
-            o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("type", it.type).put("pinned", it.pinned).put("chapter", it.chapter)) } })
+            o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("type", it.type).put("pinned", it.pinned).put("chapter", it.chapter).put("pics", JSONArray(it.pics))) } })
             o.put("ext", JSONArray().apply {
                 info.ext.forEach { put(JSONObject().put("node", it.node).put("source", it.source).put("url", it.url).put("title", it.title).put("otherNode", it.otherNode).put("label", it.label)) }
             })
