@@ -12,6 +12,9 @@
 ### NEWEST-185 — chapter notes as pins on the board (Claude, 2 Dec)
 - `Info.cpos` (chapter url -> x,y), nodes `ch:<url>` (light blue sticky, label "فصل N") in `InvestigationPage(dir, info, chNotes, update)`; they can be dragged and tied with strings like any pin. Not compiled.
 
+### NEWEST-186 — text export of the info screen (Claude, 2 Dec)
+- Header ⋮ > "تصدير كملف نصي (مشاركة)": `exportText()` writes `<title> - info.txt` in cacheDir and shares via `getUriCompat`. Also What's new items for 184-186. PDF export NOT done (text only). Not compiled; build started right after.
+
 ### NEWEST-183 — chapter number badge on the notes in ⓘ (Claude, 2 Dec)
 - `ChNote(url,name,text,number)`; each chapter note card in the info page shows a "فصل N" pill (number from `chapter_number`), sorted by number. Not compiled/built.
 

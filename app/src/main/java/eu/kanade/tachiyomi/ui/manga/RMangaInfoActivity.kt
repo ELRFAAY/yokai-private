@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.setThemeByPref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -180,6 +181,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     DropdownMenu(expanded = headMenu, onDismissRequest = { headMenu = false }) {
                                         DropdownMenuItem(text = { Text(if (info.banner.isBlank()) "إضافة بانر" else "تغيير البانر") }, onClick = { headMenu = false; target = "banner"; picker.launch("image/*") })
                                         DropdownMenuItem(text = { Text(if (info.avatar.isBlank()) "إضافة صورة المانجا" else "تغيير صورة المانجا") }, onClick = { headMenu = false; target = "avatar"; picker.launch("image/*") })
+                                        DropdownMenuItem(text = { Text("تصدير كملف نصي (مشاركة)") }, onClick = { headMenu = false; shareText(title, info, chNotes) })
                                         if (info.banner.isNotBlank()) DropdownMenuItem(text = { Text("إزالة البانر") }, onClick = { headMenu = false; File(dir, info.banner).delete(); update(info.copy(banner = "")) })
                                         if (info.avatar.isNotBlank()) DropdownMenuItem(text = { Text("إزالة صورة المانجا") }, onClick = { headMenu = false; File(dir, info.avatar).delete(); update(info.copy(avatar = "")) })
                                     }
@@ -247,6 +249,22 @@ class RMangaInfoActivity : AppCompatActivity() {
         }
     }
 
+    /** Everything of this manga as one text file, handed to the share sheet. */
+    private fun shareText(title: String, info: RMangaInfo.Info, chNotes: List<ChNote>) {
+        runCatching {
+            val text = exportText(title, info, chNotes)
+            val safe = title.filter { it.isLetterOrDigit() || it == ' ' }.trim().ifBlank { "manga" }.take(40)
+            val f = File(cacheDir, "$safe - info.txt")
+            f.writeText(text)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, f.getUriCompat(this@RMangaInfoActivity))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, title))
+        }
+    }
+
     /** Opens the reader on the chapter with this number (a toast when it is not in the database). */
     private fun openChapter(source: Long, url: String, number: String) {
         val n = number.toFloatOrNull() ?: return
@@ -275,6 +293,38 @@ class RMangaInfoActivity : AppCompatActivity() {
             )
         }
     }
+}
+
+private fun exportText(title: String, info: RMangaInfo.Info, chNotes: List<ChNote>): String {
+    val sb = StringBuilder()
+    sb.append(title).append("\n").append("=".repeat(title.length.coerceIn(3, 40))).append("\n\n")
+    val entries = info.entries.sortedByDescending { it.pinned }
+    if (entries.isNotEmpty()) {
+        sb.append("# المعلومات\n\n")
+        entries.forEach { e ->
+            sb.append(if (e.pinned) "📌 " else "").append(typeLabel(e.type)).append(" - ").append(e.title.ifBlank { "بدون عنوان" })
+            if (e.chapter.isNotBlank()) sb.append("  (فصل ").append(e.chapter).append(")")
+            sb.append("\n").append(e.text).append("\n\n")
+        }
+    }
+    if (chNotes.isNotEmpty()) {
+        sb.append("# ملاحظات الفصول\n\n")
+        chNotes.forEach { n ->
+            sb.append(n.number?.let { "فصل ${fmtChapterNumber(it)} - " } ?: "").append(n.name).append("\n").append(n.text).append("\n\n")
+        }
+    }
+    val names = (info.maps.map { "خريطة: " + it.title.ifBlank { "بدون اسم" } } + info.images.map { "صورة: " + it.title.ifBlank { "بدون اسم" } })
+    if (names.isNotEmpty()) sb.append("# الصور والخرائط\n").append(names.joinToString("\n")).append("\n\n")
+    fun label(id: String): String = info.entries.firstOrNull { it.id == id }?.title?.ifBlank { "ملاحظة" }
+        ?: (info.images + info.maps).firstOrNull { it.file == id }?.title?.ifBlank { "صورة" }
+        ?: chNotes.firstOrNull { "ch:" + it.url == id }?.let { c -> c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name }
+        ?: "—"
+    if (info.links.isNotEmpty() || info.ext.isNotEmpty()) {
+        sb.append("# الروابط\n")
+        info.links.forEach { sb.append(label(it.a)).append("  <->  ").append(label(it.b)).append("\n") }
+        info.ext.forEach { sb.append(label(it.node)).append("  ->  ").append(it.title).append(" / ").append(it.label).append("\n") }
+    }
+    return sb.toString()
 }
 
 /** A note written on a chapter: [number] is the chapter number (null when the chapter is no longer in the database). */
