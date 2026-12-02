@@ -66,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -86,14 +87,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -181,6 +185,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     DropdownMenu(expanded = headMenu, onDismissRequest = { headMenu = false }) {
                                         DropdownMenuItem(text = { Text(if (info.banner.isBlank()) "إضافة بانر" else "تغيير البانر") }, onClick = { headMenu = false; target = "banner"; picker.launch("image/*") })
                                         DropdownMenuItem(text = { Text(if (info.avatar.isBlank()) "إضافة صورة المانجا" else "تغيير صورة المانجا") }, onClick = { headMenu = false; target = "avatar"; picker.launch("image/*") })
+                                        DropdownMenuItem(text = { Text("تصدير PDF (مشاركة)") }, onClick = { headMenu = false; sharePdf(dir, title, info, chNotes) })
                                         DropdownMenuItem(text = { Text("تصدير كملف نصي (مشاركة)") }, onClick = { headMenu = false; shareText(title, info, chNotes) })
                                         if (info.banner.isNotBlank()) DropdownMenuItem(text = { Text("إزالة البانر") }, onClick = { headMenu = false; File(dir, info.banner).delete(); update(info.copy(banner = "")) })
                                         if (info.avatar.isNotBlank()) DropdownMenuItem(text = { Text("إزالة صورة المانجا") }, onClick = { headMenu = false; File(dir, info.avatar).delete(); update(info.copy(avatar = "")) })
@@ -265,6 +270,31 @@ class RMangaInfoActivity : AppCompatActivity() {
         }
     }
 
+    /** Everything of this manga as a PDF (banner, picture and name first), handed to the share sheet. */
+    private fun sharePdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: List<ChNote>) {
+        android.widget.Toast.makeText(this, "جاري تجهيز الـ PDF...", android.widget.Toast.LENGTH_SHORT).show()
+        Thread {
+            val file = runCatching {
+                val safe = title.filter { it.isLetterOrDigit() || it == ' ' }.trim().ifBlank { "manga" }.take(40)
+                val f = File(cacheDir, "$safe - info.pdf")
+                buildPdf(dir, title, info, chNotes, f)
+                f
+            }.getOrNull()
+            runOnUiThread {
+                if (file == null) {
+                    android.widget.Toast.makeText(this, "تعذّر تصدير الـ PDF", android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, file.getUriCompat(this@RMangaInfoActivity))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(send, title))
+                }
+            }
+        }.start()
+    }
+
     /** Opens the reader on the chapter with this number (a toast when it is not in the database). */
     private fun openChapter(source: Long, url: String, number: String) {
         val n = number.toFloatOrNull() ?: return
@@ -325,6 +355,279 @@ private fun exportText(title: String, info: RMangaInfo.Info, chNotes: List<ChNot
         info.ext.forEach { sb.append(label(it.node)).append("  ->  ").append(it.title).append(" / ").append(it.label).append("\n") }
     }
     return sb.toString()
+}
+
+// -------------------------------------------------------------------------------------------------------------
+// PDF export (owner 2 Dec): the banner, the cover picture and the manga name first, then the information, the chapter
+// notes, the pictures, the maps, the strings and the whole investigation board as one picture. PdfDocument only.
+// -------------------------------------------------------------------------------------------------------------
+private fun buildNodes(info: RMangaInfo.Info, chNotes: List<ChNote>): List<Node> {
+        val all = ArrayList<Node>()
+        fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
+        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size))) }
+        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size))) }
+        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size))) }
+        // the notes written on chapters are pins too
+        chNotes.forEach { c ->
+            val cp = info.cpos[c.url]
+            all.add(Node("ch:" + c.url, c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name, null, c.text, cp?.first ?: -1f, cp?.second ?: -1f, def(all.size)))
+        }
+        all
+}
+
+private fun decodeScaled(file: File, maxPx: Int): android.graphics.Bitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    var sample = 1
+    while (bounds.outWidth / sample > maxPx * 2 || bounds.outHeight / sample > maxPx * 2) sample *= 2
+    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+}.getOrNull()
+
+/** Draws [b] filling [dst] (cropping the overflow from the middle). */
+private fun drawCrop(c: android.graphics.Canvas, b: android.graphics.Bitmap, dst: android.graphics.RectF, paint: android.graphics.Paint) {
+    val scale = maxOf(dst.width() / b.width, dst.height() / b.height)
+    val sw = dst.width() / scale
+    val sh = dst.height() / scale
+    val sx = (b.width - sw) / 2f
+    val sy = (b.height - sh) / 2f
+    c.drawBitmap(b, android.graphics.Rect(sx.toInt(), sy.toInt(), (sx + sw).toInt(), (sy + sh).toInt()), dst, paint)
+}
+
+/** The whole board (pins, pictures, notes, coloured strings) as one picture, same layout as the screen. */
+private fun renderBoard(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>): android.graphics.Bitmap {
+    val s = 1.2f // pixels per dp
+    val bmp = android.graphics.Bitmap.createBitmap((900 * s).toInt(), (1400 * s).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    c.drawColor(0xFF5D4037.toInt())
+    val nodes = buildNodes(info, chNotes)
+    fun posOf(n: Node) = if (n.x >= 0f) Offset(n.x, n.y) else n.def
+    val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 3f * s
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    info.links.forEach { l ->
+        val na = nodes.firstOrNull { it.id == l.a } ?: return@forEach
+        val nb = nodes.firstOrNull { it.id == l.b } ?: return@forEach
+        val pa = posOf(na)
+        val pb = posOf(nb)
+        val sx = (pa.x + 60f) * s
+        val sy = (pa.y + 6f) * s
+        val ex = (pb.x + 60f) * s
+        val ey = (pb.y + 6f) * s
+        val path = android.graphics.Path().apply { moveTo(sx, sy); quadTo((sx + ex) / 2f, (sy + ey) / 2f + 40f * s, ex, ey) }
+        line.color = LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)].toArgb()
+        c.drawPath(path, line)
+    }
+    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD32F2F.toInt() }
+    val picPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    val titlePaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF000000.toInt()
+        textSize = 12f * s
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
+    val bodyPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF333333.toInt()
+        textSize = 11f * s
+    }
+    nodes.forEach { n ->
+        val p = posOf(n)
+        val isNote = n.file == null
+        val w = (if (isNote) 140f else 120f) * s
+        val h = (if (isNote) 100f else 120f) * s
+        val l = p.x * s
+        val t = p.y * s
+        fill.color = (if (n.id.startsWith("ch:")) 0xFFB3E5FC else if (isNote) 0xFFFFF59D else 0xFFFAFAFA).toInt()
+        c.drawRect(l, t, l + w, t + h, fill)
+        val pad = 5f * s
+        val file = n.file
+        if (file != null) {
+            decodeScaled(File(dir, file), 400)?.let { b ->
+                drawCrop(c, b, android.graphics.RectF(l + pad, t + pad, l + w - pad, t + h - pad), picPaint)
+                b.recycle()
+            }
+        } else {
+            val iw = (w - 2 * pad).toInt()
+            c.save()
+            c.translate(l + pad, t + pad)
+            val head = android.text.StaticLayout.Builder.obtain(n.label, 0, n.label.length, titlePaint, iw)
+                .setMaxLines(1).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+            head.draw(c)
+            c.translate(0f, head.height.toFloat())
+            android.text.StaticLayout.Builder.obtain(n.text, 0, n.text.length, bodyPaint, iw)
+                .setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END).build().draw(c)
+            c.restore()
+        }
+        c.drawCircle(l + w / 2f, t - 2f * s, 7f * s, dot)
+    }
+    return bmp
+}
+
+private fun buildPdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: List<ChNote>, out: File) {
+    val doc = android.graphics.pdf.PdfDocument()
+    val pageW = 595
+    val pageH = 842
+    val margin = 36f
+    val contentW = pageW - 2 * margin
+    var page: android.graphics.pdf.PdfDocument.Page? = null
+    var canvas: android.graphics.Canvas? = null
+    var pageNo = 0
+    var y = 0f
+    val picPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    val linePaint = android.graphics.Paint().apply { color = 0xFF9E9E9E.toInt(); strokeWidth = 0.8f }
+
+    fun newPage() {
+        page?.let { doc.finishPage(it) }
+        pageNo += 1
+        val p = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(pageW, pageH, pageNo).create())
+        page = p
+        canvas = p.canvas
+        y = margin
+    }
+    fun cv(): android.graphics.Canvas = canvas!!
+    fun ensure(h: Float) {
+        if (page == null || y + h > pageH - margin) newPage()
+    }
+    fun text(s: String, size: Float, bold: Boolean, color: Int, center: Boolean = false) {
+        if (s.isBlank()) return
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            this.color = color
+            typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        }
+        val layout = android.text.StaticLayout.Builder.obtain(s, 0, s.length, paint, contentW.toInt())
+            .setAlignment(if (center) android.text.Layout.Alignment.ALIGN_CENTER else android.text.Layout.Alignment.ALIGN_NORMAL)
+            .setLineSpacing(0f, 1.15f)
+            .build()
+        var line = 0
+        while (line < layout.lineCount) {
+            ensure((layout.getLineBottom(line) - layout.getLineTop(line)).toFloat())
+            val room = pageH - margin - y
+            var last = line
+            while (last + 1 < layout.lineCount && layout.getLineBottom(last + 1) - layout.getLineTop(line) <= room) last++
+            val top = layout.getLineTop(line).toFloat()
+            val bottom = layout.getLineBottom(last).toFloat()
+            val c = cv()
+            c.save()
+            c.translate(margin, y - top)
+            c.clipRect(0f, top, contentW, bottom)
+            layout.draw(c)
+            c.restore()
+            y += bottom - top
+            line = last + 1
+            if (line < layout.lineCount) newPage()
+        }
+        y += 5f
+    }
+    fun heading(s: String) {
+        ensure(46f)
+        y += 8f
+        text(s, 16f, true, 0xFF1B5E20.toInt())
+        cv().drawLine(margin, y - 3f, margin + contentW, y - 3f, linePaint)
+        y += 6f
+    }
+    fun image(file: File, maxH: Float) {
+        val b = decodeScaled(file, 1200) ?: return
+        val sc = minOf(contentW / b.width, maxH / b.height)
+        val w = b.width * sc
+        val h = b.height * sc
+        ensure(h + 4f)
+        val left = margin + (contentW - w) / 2f
+        cv().drawBitmap(b, null, android.graphics.RectF(left, y, left + w, y + h), picPaint)
+        y += h + 8f
+        b.recycle()
+    }
+
+    // ---- page 1: banner, round cover picture on its bottom edge, the manga name
+    newPage()
+    val bannerH = 190f
+    val bannerBmp = info.banner.takeIf { it.isNotBlank() }?.let { decodeScaled(File(dir, it), 1400) }
+    val bannerRect = android.graphics.RectF(0f, 0f, pageW.toFloat(), bannerH)
+    if (bannerBmp != null) {
+        drawCrop(cv(), bannerBmp, bannerRect, picPaint)
+        bannerBmp.recycle()
+    } else {
+        cv().drawRect(bannerRect, android.graphics.Paint().apply { color = 0xFFE0E0E0.toInt() })
+    }
+    val radius = 48f
+    val cx = pageW / 2f
+    val cy = bannerH
+    cv().drawCircle(cx, cy, radius + 3f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+    val avatarBmp = info.avatar.takeIf { it.isNotBlank() }?.let { decodeScaled(File(dir, it), 600) }
+    if (avatarBmp != null) {
+        val circle = android.graphics.Path().apply { addCircle(cx, cy, radius, android.graphics.Path.Direction.CW) }
+        cv().save()
+        cv().clipPath(circle)
+        drawCrop(cv(), avatarBmp, android.graphics.RectF(cx - radius, cy - radius, cx + radius, cy + radius), picPaint)
+        cv().restore()
+        avatarBmp.recycle()
+    } else {
+        cv().drawCircle(cx, cy, radius, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBDBDBD.toInt() })
+    }
+    y = cy + radius + 16f
+    text(title, 22f, true, 0xFF000000.toInt(), center = true)
+    y += 6f
+
+    // ---- the information
+    val entries = info.entries.sortedByDescending { it.pinned }
+    if (entries.isNotEmpty()) {
+        heading("المعلومات")
+        entries.forEach { e ->
+            val head = (if (e.pinned) "★ " else "") + typeLabel(e.type) + " - " + e.title.ifBlank { "بدون عنوان" } +
+                (if (e.chapter.isNotBlank()) "  (فصل ${e.chapter})" else "")
+            text(head, 13f, true, 0xFF000000.toInt())
+            text(e.text, 12f, false, 0xFF333333.toInt())
+            y += 4f
+        }
+    }
+    // ---- the notes written on chapters
+    if (chNotes.isNotEmpty()) {
+        heading("ملاحظات الفصول")
+        chNotes.forEach { n ->
+            text((n.number?.let { "فصل ${fmtChapterNumber(it)} - " } ?: "") + n.name, 13f, true, 0xFF000000.toInt())
+            text(n.text, 12f, false, 0xFF333333.toInt())
+            y += 4f
+        }
+    }
+    // ---- pictures and maps
+    if (info.images.isNotEmpty()) {
+        heading("الصور")
+        info.images.forEach { c ->
+            if (c.title.isNotBlank()) text(c.title, 12f, true, 0xFF000000.toInt())
+            image(File(dir, c.file), 360f)
+        }
+    }
+    if (info.maps.isNotEmpty()) {
+        heading("الخرائط")
+        info.maps.forEach { c ->
+            if (c.title.isNotBlank()) text(c.title, 12f, true, 0xFF000000.toInt())
+            image(File(dir, c.file), 360f)
+        }
+    }
+    // ---- the strings (links) as a list
+    val nodes = buildNodes(info, chNotes)
+    fun label(id: String): String = nodes.firstOrNull { it.id == id }?.label ?: "—"
+    if (info.links.isNotEmpty() || info.ext.isNotEmpty()) {
+        heading("الروابط")
+        info.links.forEach { text(label(it.a) + "  —  " + label(it.b), 12f, false, 0xFF333333.toInt()) }
+        info.ext.forEach { text(label(it.node) + "  ←  " + it.title + " / " + it.label, 12f, false, 0xFF333333.toInt()) }
+    }
+    // ---- the whole investigation board as one picture on its own page
+    if (nodes.isNotEmpty()) {
+        newPage()
+        text("لوحة التحقيق", 16f, true, 0xFF1B5E20.toInt())
+        val board = renderBoard(dir, info, chNotes)
+        val sc = minOf(contentW / board.width, (pageH - margin - y) / board.height)
+        val w = board.width * sc
+        val h = board.height * sc
+        val left = margin + (contentW - w) / 2f
+        cv().drawBitmap(board, null, android.graphics.RectF(left, y, left + w, y + h), picPaint)
+        board.recycle()
+    }
+    page?.let { doc.finishPage(it) }
+    out.outputStream().use { doc.writeTo(it) }
+    doc.close()
 }
 
 /** A note written on a chapter: [number] is the chapter number (null when the chapter is no longer in the database). */
@@ -704,19 +1007,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
     val infoNow = rememberUpdatedState(info)
-    val nodes = remember(info.entries, info.images, info.maps, info.cpos, chNotes) {
-        val all = ArrayList<Node>()
-        fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
-        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size))) }
-        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size))) }
-        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size))) }
-        // the notes written on chapters are pins too
-        chNotes.forEach { c ->
-            val cp = info.cpos[c.url]
-            all.add(Node("ch:" + c.url, c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name, null, c.text, cp?.first ?: -1f, cp?.second ?: -1f, def(all.size)))
-        }
-        all
-    }
+    val nodes = remember(info.entries, info.images, info.maps, info.cpos, chNotes) { buildNodes(info, chNotes) }
     val pos = remember { mutableStateMapOf<String, Offset>() }
     fun posOf(n: Node): Offset = pos[n.id] ?: if (n.x >= 0f) Offset(n.x, n.y) else n.def
     val nodesNow = rememberUpdatedState(nodes)
@@ -732,6 +1023,19 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         )
     }
     var linkMode by remember { mutableStateOf(false) }
+    // R (owner 2 Dec): the pictures stay where they are; they move only while this mode is on
+    var moveMode by remember { mutableStateOf(false) }
+    // a pin that has no saved place gets its first place once and for all (it used to be recomputed from its index, so pins shifted)
+    LaunchedEffect(nodes) {
+        var placed = false
+        nodes.forEach { n ->
+            if (n.x < 0f && pos[n.id] == null) {
+                pos[n.id] = n.def
+                placed = true
+            }
+        }
+        if (placed) saveAll()
+    }
     var colorIdx by remember { mutableStateOf(0) }
     var first by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
@@ -750,10 +1054,16 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
             }
             Spacer(Modifier.weight(1f))
             Text(
+                if (moveMode) "تحريك ✓" else "تحريك",
+                color = if (moveMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (moveMode) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.clickable { moveMode = !moveMode; if (moveMode) { linkMode = false; first = null } }.padding(10.dp),
+            )
+            Text(
                 if (linkMode) "ربط ✓" else "ربط",
                 color = if (linkMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
-                modifier = Modifier.clickable { linkMode = !linkMode; first = null }.padding(10.dp),
+                modifier = Modifier.clickable { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }.padding(10.dp),
             )
             Text("عرض كامل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = true }.padding(10.dp))
         }
@@ -763,6 +1073,8 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
             )
         }
+        // the board is always left-to-right: in the RTL app the pins were mirrored while the strings and the drag were not
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF5D4037)).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
             Box(modifier = Modifier.size(900.dp, 1400.dp)) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -815,15 +1127,17 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                                     }
                                 })
                             }
-                            .pointerInput(n.id) {
-                                detectDragGestures(
-                                    onDrag = { change, drag ->
-                                        change.consume()
-                                        val cur = posOf(n)
-                                        pos[n.id] = Offset((cur.x + drag.x / density).coerceIn(0f, 760f), (cur.y + drag.y / density).coerceIn(0f, 1290f))
-                                    },
-                                    onDragEnd = { saveAll() },
-                                )
+                            .pointerInput(n.id, moveMode) {
+                                if (moveMode) {
+                                    detectDragGestures(
+                                        onDrag = { change, drag ->
+                                            change.consume()
+                                            val cur = posOf(n)
+                                            pos[n.id] = Offset((cur.x + drag.x / density).coerceIn(0f, 760f), (cur.y + drag.y / density).coerceIn(0f, 1290f))
+                                        },
+                                        onDragEnd = { saveAll() },
+                                    )
+                                }
                             },
                     ) {
                         if (n.file != null) Pic(File(dir, n.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
@@ -839,6 +1153,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                     }
                 }
             }
+        }
         }
     }
 
