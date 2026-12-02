@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -87,6 +88,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -129,7 +131,7 @@ class RMangaInfoActivity : AppCompatActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         val dir = RMangaInfo.dir(this, source, url)
         setContent {
-            var info by remember { mutableStateOf(RMangaInfo.load(dir)) }
+            var info by remember { mutableStateOf(RMangaInfo.load(dir).copy(title = title, source = source, url = url)) }
             fun update(n: RMangaInfo.Info) {
                 info = n
                 RMangaInfo.save(dir, n)
@@ -153,7 +155,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                     }
                 }
             }
-            val pager = rememberPagerState(pageCount = { 3 })
+            val pager = rememberPagerState(pageCount = { 4 })
             val scope = rememberCoroutineScope()
             var headMenu by remember { mutableStateOf(false) }
             YokaiTheme {
@@ -191,7 +193,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                         )
                         Spacer(Modifier.height(6.dp))
                         // tabs
-                        val tabs = listOf(Icons.Outlined.Info to "المعلومات", Icons.Outlined.Map to "الخرائط", Icons.Outlined.PhotoLibrary to "الصور")
+                        val tabs = listOf(Icons.Outlined.Info to "المعلومات", Icons.Outlined.Map to "الخرائط", Icons.Outlined.PhotoLibrary to "الصور", Icons.Outlined.Search to "التحقيق")
                         Row(modifier = Modifier.fillMaxWidth()) {
                             tabs.forEachIndexed { i, (ic, l) ->
                                 val sel = pager.currentPage == i
@@ -216,6 +218,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     onAdd = { target = "maps"; picker.launch("image/*") },
                                     onLinks = { update(info.copy(links = it)) },
                                 ) { update(info.copy(maps = it)) }
+                                3 -> InvestigationPage(dir, info) { update(it) }
                                 else -> GalleryPage(
                                     dir, info.images, info.links,
                                     onAdd = { target = "images"; picker.launch("image/*") },
@@ -319,9 +322,9 @@ private fun EntriesPage(entries: List<RMangaInfo.Entry>, onChange: (List<RMangaI
 private fun GalleryPage(
     dir: File,
     list: List<RMangaInfo.Cap>,
-    links: List<Pair<String, String>>,
+    links: List<RMangaInfo.Link>,
     onAdd: () -> Unit,
-    onLinks: (List<Pair<String, String>>) -> Unit,
+    onLinks: (List<RMangaInfo.Link>) -> Unit,
     onChange: (List<RMangaInfo.Cap>) -> Unit,
 ) {
     val selected = remember { mutableStateListOf<String>() } // file names
@@ -329,7 +332,6 @@ private fun GalleryPage(
     var comparing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Int?>(null) }
     var cropping by remember { mutableStateOf<Int?>(null) }
-    var board by remember { mutableStateOf(false) }
     val chosen = list.filter { it.file in selected }
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -343,7 +345,6 @@ private fun GalleryPage(
             Dots(
                 MaterialTheme.colorScheme.onSurfaceVariant,
                 buildList {
-                    add(mi("لوحة التحقيق (دبابيس وخيوط)") { board = true })
                     if (chosen.size >= 2) {
                         add(mi("ضم المحدد جنب بعض في صورة") {
                             RMangaInfo.merge(dir, chosen.map { it.file }, true)?.let { n -> onChange(list + RMangaInfo.Cap("", n)); selected.clear() }
@@ -351,8 +352,9 @@ private fun GalleryPage(
                         add(mi("ضم المحدد فوق بعض في صورة") {
                             RMangaInfo.merge(dir, chosen.map { it.file }, false)?.let { n -> onChange(list + RMangaInfo.Cap("", n)); selected.clear() }
                         })
-                        add(mi("ربط المحدد بخيط أحمر") {
-                            val fresh = chosen.zipWithNext().map { it.first.file to it.second.file }.filter { p -> links.none { (a, b) -> (a == p.first && b == p.second) || (a == p.second && b == p.first) } }
+                        add(mi("ربط المحدد بخيط (يظهر في التحقيق)") {
+                            val fresh = chosen.zipWithNext().map { RMangaInfo.Link(it.first.file, it.second.file, 0) }
+                                .filter { p -> links.none { l -> (l.a == p.a && l.b == p.b) || (l.a == p.b && l.b == p.a) } }
                             onLinks(links + fresh)
                             selected.clear()
                         })
@@ -389,7 +391,7 @@ private fun GalleryPage(
                                 mi("حذف") {
                                     File(dir, cap.file).delete()
                                     selected.remove(cap.file)
-                                    onLinks(links.filter { it.first != cap.file && it.second != cap.file })
+                                    onLinks(links.filter { it.a != cap.file && it.b != cap.file })
                                     onChange(list.filterIndexed { k, _ -> k != i })
                                 },
                             ),
@@ -412,7 +414,7 @@ private fun GalleryPage(
     cropping?.let { idx ->
         list.getOrNull(idx)?.let { cap ->
             CropDialog(dir, cap, onClose = { cropping = null }) { newName ->
-                onLinks(links.map { (a, b) -> (if (a == cap.file) newName else a) to (if (b == cap.file) newName else b) })
+                onLinks(links.map { l -> l.copy(a = if (l.a == cap.file) newName else l.a, b = if (l.b == cap.file) newName else l.b) })
                 onChange(list.mapIndexed { k, c -> if (k == idx) c.copy(file = newName) else c })
                 selected.remove(cap.file)
                 cropping = null
@@ -421,7 +423,6 @@ private fun GalleryPage(
     }
     viewing?.let { idx -> list.getOrNull(idx)?.let { ZoomDialog(listOf(File(dir, it.file) to it.title)) { viewing = null } } }
     if (comparing) ZoomDialog(chosen.map { File(dir, it.file) to it.title }) { comparing = false }
-    if (board) BoardDialog(dir, list, links, onLinks, onChange) { board = false }
 }
 
 /** Crop: four sliders cut the left / top / right / bottom edges, the shaded part is what goes away. */
@@ -470,105 +471,267 @@ private fun CropDialog(dir: File, cap: RMangaInfo.Cap, onClose: () -> Unit, onDo
     }
 }
 
+private val LINK_COLORS = listOf(Color(0xFFD32F2F), Color(0xFF1976D2), Color(0xFF388E3C), Color(0xFFF9A825))
+
+private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset)
+
 /**
- * The investigation board: a cork board where every picture is a pinned photo you drag around. "ربط" mode: tap one photo then another to tie
- * them with a red string (tap the same two again to cut it).
+ * The INVESTIGATION mode (owner 2 Dec): a cork board with every note, picture and map of this manga pinned on it. Drag them around;
+ * "ربط" mode + a colour = tap two pins to tie them with a string of that colour (tap the same two again to cut it). Tap a pin to read it
+ * with everything tied to it, jump along a string, or tie it to a pin of ANOTHER manga's board. "عرض كامل" lists everything at once.
  */
 @Composable
-private fun BoardDialog(
-    dir: File,
-    list: List<RMangaInfo.Cap>,
-    links: List<Pair<String, String>>,
-    onLinks: (List<Pair<String, String>>) -> Unit,
-    onChange: (List<RMangaInfo.Cap>) -> Unit,
-    onClose: () -> Unit,
-) {
+private fun InvestigationPage(dir: File, info: RMangaInfo.Info, update: (RMangaInfo.Info) -> Unit) {
+    val ctx = LocalContext.current
     val density = LocalDensity.current.density
-    val cardDp = 120f
-    val pos = remember {
-        mutableStateMapOf<String, Offset>().apply {
-            list.forEachIndexed { i, c -> put(c.file, if (c.x >= 0f) Offset(c.x, c.y) else Offset(16f + (i % 3) * 130f, 24f + (i / 3) * 160f)) }
-        }
+    val infoNow = rememberUpdatedState(info)
+    val nodes = remember(info.entries, info.images, info.maps) {
+        val all = ArrayList<Node>()
+        fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
+        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size))) }
+        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size))) }
+        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size))) }
+        all
+    }
+    val pos = remember { mutableStateMapOf<String, Offset>() }
+    fun posOf(n: Node): Offset = pos[n.id] ?: if (n.x >= 0f) Offset(n.x, n.y) else n.def
+    val nodesNow = rememberUpdatedState(nodes)
+    fun saveAll() {
+        val cur = infoNow.value
+        update(
+            cur.copy(
+                entries = cur.entries.map { e -> pos[e.id]?.let { e.copy(x = it.x, y = it.y) } ?: e },
+                images = cur.images.map { c -> pos[c.file]?.let { c.copy(x = it.x, y = it.y) } ?: c },
+                maps = cur.maps.map { c -> pos[c.file]?.let { c.copy(x = it.x, y = it.y) } ?: c },
+            ),
+        )
     }
     var linkMode by remember { mutableStateOf(false) }
+    var colorIdx by remember { mutableStateOf(0) }
     var first by remember { mutableStateOf<String?>(null) }
-    val linksNow = rememberUpdatedState(links)
-    val listNow = rememberUpdatedState(list)
-    fun saveAll() = onChange(listNow.value.map { c -> pos[c.file]?.let { c.copy(x = it.x, y = it.y) } ?: c })
-    Dialog(onDismissRequest = { saveAll(); onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF5D4037)) {
-            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-                Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("لوحة التحقيق", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (linkMode) "ربط: شغّال" else "ربط",
-                        color = if (linkMode) Color(0xFFFF8A80) else Color.White,
-                        modifier = Modifier.clickable { linkMode = !linkMode; first = null }.padding(10.dp),
-                    )
-                    Text("تم", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { saveAll(); onClose() }.padding(10.dp))
+    var open by remember { mutableStateOf<String?>(null) }
+    var full by remember { mutableStateOf(false) }
+    var crossFor by remember { mutableStateOf<String?>(null) }
+    fun labelOf(id: String) = nodes.firstOrNull { it.id == id }?.label ?: "—"
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            LINK_COLORS.forEachIndexed { i, c ->
+                Box(
+                    modifier = Modifier.padding(end = 8.dp).size(24.dp).clip(CircleShape).background(c)
+                        .then(if (i == colorIdx) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
+                        .clickable { colorIdx = i },
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (linkMode) "ربط ✓" else "ربط",
+                color = if (linkMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
+                modifier = Modifier.clickable { linkMode = !linkMode; first = null }.padding(10.dp),
+            )
+            Text("عرض كامل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = true }.padding(10.dp))
+        }
+        if (nodes.isEmpty()) {
+            Text(
+                "ضيف معلومات وصور وخرائط الأول، وبعدين اربطهم هنا بدبابيس وخيوط.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
+            )
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF5D4037)).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
+            Box(modifier = Modifier.size(900.dp, 1400.dp)) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    infoNow.value.links.forEach { l ->
+                        val na = nodesNow.value.firstOrNull { it.id == l.a }
+                        val nb = nodesNow.value.firstOrNull { it.id == l.b }
+                        if (na != null && nb != null) {
+                            val pa = posOf(na)
+                            val pb = posOf(nb)
+                            val sp = Offset((pa.x + 60f) * density, (pa.y + 6f) * density)
+                            val ep = Offset((pb.x + 60f) * density, (pb.y + 6f) * density)
+                            val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + 40f * density)
+                            val path = Path().apply { moveTo(sp.x, sp.y); quadraticTo(mid.x, mid.y, ep.x, ep.y) }
+                            drawPath(path, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], style = Stroke(width = 3f * density, cap = StrokeCap.Round))
+                        }
+                    }
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
-                    Box(modifier = Modifier.size(900.dp, 1400.dp)) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            linksNow.value.forEach { (a, bb) ->
-                                val pa = pos[a]
-                                val pb = pos[bb]
-                                if (pa != null && pb != null) {
-                                    val s = Offset((pa.x + cardDp / 2) * density, (pa.y + 6f) * density)
-                                    val e = Offset((pb.x + cardDp / 2) * density, (pb.y + 6f) * density)
-                                    val mid = Offset((s.x + e.x) / 2f, (s.y + e.y) / 2f + 40f * density)
-                                    val path = Path().apply { moveTo(s.x, s.y); quadraticTo(mid.x, mid.y, e.x, e.y) }
-                                    drawPath(path, Color(0xFFD32F2F), style = Stroke(width = 3f * density, cap = StrokeCap.Round))
+                nodes.forEach { n ->
+                    val p = posOf(n)
+                    val marked = first == n.id
+                    val isNote = n.file == null
+                    val hasExt = info.ext.any { it.node == n.id }
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) }
+                            .size(width = if (isNote) 140.dp else 120.dp, height = if (isNote) 100.dp else 120.dp)
+                            .background(if (isNote) Color(0xFFFFF59D) else Color(0xFFFAFAFA))
+                            .padding(5.dp)
+                            .then(if (marked) Modifier.border(3.dp, Color(0xFFFF5252)) else Modifier)
+                            .pointerInput(n.id, linkMode, colorIdx) {
+                                detectTapGestures(onTap = {
+                                    if (!linkMode) {
+                                        open = n.id
+                                    } else {
+                                        val f = first
+                                        if (f == null) first = n.id
+                                        else {
+                                            if (f != n.id) {
+                                                val cur = infoNow.value.links
+                                                val same = cur.firstOrNull { (it.a == f && it.b == n.id) || (it.a == n.id && it.b == f) }
+                                                val next = when {
+                                                    same == null -> cur + RMangaInfo.Link(f, n.id, colorIdx)
+                                                    same.color == colorIdx -> cur - same
+                                                    else -> cur.map { if (it == same) it.copy(color = colorIdx) else it }
+                                                }
+                                                update(infoNow.value.copy(links = next))
+                                            }
+                                            first = null
+                                        }
+                                    }
+                                })
+                            }
+                            .pointerInput(n.id) {
+                                detectDragGestures(
+                                    onDrag = { change, drag ->
+                                        change.consume()
+                                        val cur = posOf(n)
+                                        pos[n.id] = Offset((cur.x + drag.x / density).coerceIn(0f, 760f), (cur.y + drag.y / density).coerceIn(0f, 1290f))
+                                    },
+                                    onDragEnd = { saveAll() },
+                                )
+                            },
+                    ) {
+                        if (n.file != null) Pic(File(dir, n.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
+                        else Column {
+                            Text(n.label, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                            Text(n.text, color = Color(0xFF333333), fontSize = 11.sp, maxLines = 4)
+                        }
+                        if (hasExt) Text("↗", color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd))
+                        Box(
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-9).dp).size(14.dp).clip(CircleShape)
+                                .background(Color(0xFFD32F2F)).border(1.dp, Color(0xFF8E0000), CircleShape),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // one pin opened: its content + everything tied to it
+    open?.let { id ->
+        val n = nodes.firstOrNull { it.id == id }
+        if (n == null) open = null else {
+            val mine = info.links.filter { it.a == id || it.b == id }
+            val exts = info.ext.filter { it.node == id }
+            AlertDialog(
+                onDismissRequest = { open = null },
+                title = { Text(n.label) },
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (n.file != null) Pic(File(dir, n.file), Modifier.fillMaxWidth().height(220.dp), 900, ContentScale.Fit)
+                        if (n.text.isNotBlank()) Text(n.text)
+                        if (mine.isNotEmpty() || exts.isNotEmpty()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            Text("مربوط بـ:", fontWeight = FontWeight.Bold)
+                        }
+                        mine.forEach { l ->
+                            val other = if (l.a == id) l.b else l.a
+                            Row(modifier = Modifier.fillMaxWidth().clickable { open = other }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)]))
+                                Text(labelOf(other), modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                        exts.forEach { x ->
+                            Text(
+                                "↗ ${x.title} · ${x.label}", color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxWidth().clickable { RMangaInfoActivity.open(ctx, x.source, x.url, x.title) }.padding(vertical = 8.dp),
+                            )
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { open = null }) { Text("إغلاق") } },
+                dismissButton = { TextButton(onClick = { crossFor = id; open = null }) { Text("ربط بمانجا تانية") } },
+            )
+        }
+    }
+
+    // tie a pin to a pin of another manga (saved on both sides)
+    crossFor?.let { id ->
+        val others = remember { RMangaInfo.listOthers(ctx, dir) }
+        var picked by remember { mutableStateOf<RMangaInfo.Info?>(null) }
+        AlertDialog(
+            onDismissRequest = { crossFor = null },
+            title = { Text(if (picked == null) "اختار المانجا" else picked!!.title) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    val pk = picked
+                    if (pk == null) {
+                        if (others.isEmpty()) Text("مفيش مانجا تانية فيها معلومات لسه.")
+                        others.forEach { o ->
+                            Text(o.title.ifBlank { "بدون اسم" }, modifier = Modifier.fillMaxWidth().clickable { picked = o }.padding(vertical = 10.dp))
+                        }
+                    } else {
+                        val items = pk.entries.map { it.id to it.title.ifBlank { "ملاحظة" } } +
+                            pk.images.map { it.file to it.title.ifBlank { "صورة" } } + pk.maps.map { it.file to it.title.ifBlank { "خريطة" } }
+                        if (items.isEmpty()) Text("المانجا دي فاضية.")
+                        items.forEach { (oid, olabel) ->
+                            Text(
+                                olabel,
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    val me = infoNow.value
+                                    update(me.copy(ext = me.ext + RMangaInfo.Ext(id, pk.source, pk.url, pk.title, oid, olabel)))
+                                    val otherDir = RMangaInfo.dir(ctx, pk.source, pk.url)
+                                    val oi = RMangaInfo.load(otherDir)
+                                    RMangaInfo.save(otherDir, oi.copy(ext = oi.ext + RMangaInfo.Ext(oid, me.source, me.url, me.title, id, labelOf(id))))
+                                    crossFor = null
+                                }.padding(vertical = 10.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { crossFor = null }) { Text("إلغاء") } },
+        )
+    }
+
+    if (full) {
+        Dialog(onDismissRequest = { full = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("عرض كامل", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp).weight(1f))
+                        Text("إغلاق", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = false }.padding(10.dp))
+                    }
+                    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                        if (info.entries.isNotEmpty()) item { Text("المعلومات", fontWeight = FontWeight.Bold) }
+                        itemsIndexed(info.entries) { _, e ->
+                            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text(e.title.ifBlank { "ملاحظة" }, fontWeight = FontWeight.Bold)
+                                    Text(e.text)
                                 }
                             }
                         }
-                        list.forEach { cap ->
-                            val p = pos[cap.file] ?: Offset(16f, 16f)
-                            val marked = first == cap.file
-                            Box(
-                                modifier = Modifier
-                                    .offset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) }
-                                    .size(cardDp.dp)
-                                    .background(Color(0xFFFAFAFA))
-                                    .padding(5.dp)
-                                    .then(if (marked) Modifier.border(3.dp, Color(0xFFFF5252)) else Modifier)
-                                    .pointerInput(cap.file, linkMode) {
-                                        detectTapGestures(onTap = {
-                                            if (linkMode) {
-                                                val f = first
-                                                if (f == null) first = cap.file
-                                                else {
-                                                    if (f != cap.file) {
-                                                        val has = linksNow.value.any { (a, b2) -> (a == f && b2 == cap.file) || (a == cap.file && b2 == f) }
-                                                        onLinks(
-                                                            if (has) linksNow.value.filterNot { (a, b2) -> (a == f && b2 == cap.file) || (a == cap.file && b2 == f) }
-                                                            else linksNow.value + (f to cap.file),
-                                                        )
-                                                    }
-                                                    first = null
-                                                }
-                                            }
-                                        })
-                                    }
-                                    .pointerInput(cap.file) {
-                                        detectDragGestures(
-                                            onDrag = { change, drag ->
-                                                change.consume()
-                                                val cur = pos[cap.file] ?: Offset(16f, 16f)
-                                                pos[cap.file] = Offset((cur.x + drag.x / density).coerceIn(0f, 780f), (cur.y + drag.y / density).coerceIn(0f, 1280f))
-                                            },
-                                            onDragEnd = { saveAll() },
-                                        )
-                                    },
-                            ) {
-                                Pic(File(dir, cap.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
-                                // the red pin
-                                Box(
-                                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(14.dp).clip(CircleShape)
-                                        .background(Color(0xFFD32F2F)).border(1.dp, Color(0xFF8E0000), CircleShape),
-                                )
+                        val pics = info.images + info.maps
+                        if (pics.isNotEmpty()) item { Text("الصور والخرائط", fontWeight = FontWeight.Bold) }
+                        itemsIndexed(pics) { _, c ->
+                            Column {
+                                Pic(File(dir, c.file), Modifier.fillMaxWidth().height(200.dp), 900, ContentScale.Fit)
+                                Text(c.title.ifBlank { "بدون اسم" }, style = MaterialTheme.typography.bodySmall)
                             }
+                        }
+                        if (info.links.isNotEmpty() || info.ext.isNotEmpty()) item { Text("الروابط", fontWeight = FontWeight.Bold) }
+                        itemsIndexed(info.links) { _, l ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)]))
+                                Text("${labelOf(l.a)}  ↔  ${labelOf(l.b)}", modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                        itemsIndexed(info.ext) { _, x ->
+                            Text(
+                                "${labelOf(x.node)}  ↗  ${x.title} · ${x.label}", color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable { RMangaInfoActivity.open(ctx, x.source, x.url, x.title) }.padding(vertical = 4.dp),
+                            )
                         }
                     }
                 }
@@ -629,15 +792,31 @@ private fun Pic(file: File, modifier: Modifier, max: Int, scale: ContentScale) {
 object RMangaInfo {
     /** x / y = the picture's place on the investigation board in dp (-1 = not placed yet) */
     data class Cap(val title: String, val file: String, val x: Float = -1f, val y: Float = -1f)
-    data class Entry(val title: String, val text: String)
+    data class Entry(
+        val title: String,
+        val text: String,
+        val id: String = java.util.UUID.randomUUID().toString().take(8),
+        val x: Float = -1f,
+        val y: Float = -1f,
+    )
+
+    /** A string between two nodes of this manga's board (node id = picture file name or note id); [color] indexes the string colours. */
+    data class Link(val a: String, val b: String, val color: Int = 0)
+
+    /** A string from a node here to a node of ANOTHER manga's board. */
+    data class Ext(val node: String, val source: Long, val url: String, val title: String, val otherNode: String, val label: String)
     data class Info(
         val banner: String = "",
         val avatar: String = "",
         val entries: List<Entry> = emptyList(),
         val maps: List<Cap> = emptyList(),
         val images: List<Cap> = emptyList(),
-        /** red strings between two pictures of the board (file names) */
-        val links: List<Pair<String, String>> = emptyList(),
+        val links: List<Link> = emptyList(),
+        val ext: List<Ext> = emptyList(),
+        // who this folder belongs to (so another manga can link here and open it)
+        val title: String = "",
+        val source: Long = 0L,
+        val url: String = "",
     )
 
     fun key(source: Long, url: String) = "${source}_${Integer.toHexString(url.hashCode())}"
@@ -659,14 +838,27 @@ object RMangaInfo {
         }
         val entries = mutableListOf<Entry>()
         val arr = o.optJSONArray("entries")
-        if (arr != null) for (i in 0 until arr.length()) entries += Entry(arr.getJSONObject(i).optString("title"), arr.getJSONObject(i).optString("text"))
+        if (arr != null) for (i in 0 until arr.length()) {
+            val eo = arr.getJSONObject(i)
+            val id = eo.optString("id")
+            entries += Entry(
+                eo.optString("title"), eo.optString("text"),
+                if (id.isBlank()) java.util.UUID.randomUUID().toString().take(8) else id,
+                eo.optDouble("x", -1.0).toFloat(), eo.optDouble("y", -1.0).toFloat(),
+            )
+        }
         // the first version had a power-system text and a notes text
         if (o.optString("power").isNotBlank()) entries.add(0, Entry("نظام القوة", o.optString("power")))
         if (o.optString("notes").isNotBlank()) entries += Entry("ملاحظات", o.optString("notes"))
-        val links = mutableListOf<Pair<String, String>>()
+        val links = mutableListOf<Link>()
         val la = o.optJSONArray("links")
-        if (la != null) for (i in 0 until la.length()) la.optJSONArray(i)?.let { links += it.optString(0) to it.optString(1) }
-        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links)
+        if (la != null) for (i in 0 until la.length()) la.optJSONArray(i)?.let { links += Link(it.optString(0), it.optString(1), it.optInt(2, 0)) }
+        val ext = mutableListOf<Ext>()
+        val xa = o.optJSONArray("ext")
+        if (xa != null) for (i in 0 until xa.length()) xa.optJSONObject(i)?.let {
+            ext += Ext(it.optString("node"), it.optLong("source"), it.optString("url"), it.optString("title"), it.optString("otherNode"), it.optString("label"))
+        }
+        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, o.optString("title"), o.optLong("source"), o.optString("url"))
     }.getOrDefault(Info())
 
     fun save(dir: File, info: Info) {
@@ -675,13 +867,26 @@ object RMangaInfo {
             val o = JSONObject()
             o.put("banner", info.banner)
             o.put("avatar", info.avatar)
-            o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text)) } })
+            o.put("title", info.title)
+            o.put("source", info.source)
+            o.put("url", info.url)
+            o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble())) } })
+            o.put("ext", JSONArray().apply {
+                info.ext.forEach { put(JSONObject().put("node", it.node).put("source", it.source).put("url", it.url).put("title", it.title).put("otherNode", it.otherNode).put("label", it.label)) }
+            })
             fun capJson(c: Cap) = JSONObject().put("title", c.title).put("file", c.file).put("x", c.x.toDouble()).put("y", c.y.toDouble())
             o.put("maps", JSONArray().apply { info.maps.forEach { put(capJson(it)) } })
             o.put("images", JSONArray().apply { info.images.forEach { put(capJson(it)) } })
-            o.put("links", JSONArray().apply { info.links.forEach { put(JSONArray().put(it.first).put(it.second)) } })
+            o.put("links", JSONArray().apply { info.links.forEach { put(JSONArray().put(it.a).put(it.b).put(it.color)) } })
             File(dir, "info.json").writeText(o.toString())
         }
+    }
+
+    /** Every OTHER manga that has an info folder (with its title and address), for linking boards together. */
+    fun listOthers(context: Context, except: File): List<Info> {
+        val root = File(context.filesDir, "r_info")
+        return (root.listFiles() ?: emptyArray()).filter { it.isDirectory && it.path != except.path }
+            .map { load(it) }.filter { it.url.isNotBlank() }
     }
 
     fun decode(file: File, max: Int): android.graphics.Bitmap? = runCatching {
