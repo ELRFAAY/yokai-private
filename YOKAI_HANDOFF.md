@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-183 — chapter number badge on the notes in ⓘ (Claude, 2 Dec)
+- `ChNote(url,name,text,number)`; each chapter note card in the info page shows a "فصل N" pill (number from `chapter_number`), sorted by number. Not compiled/built.
+
 ### NEWEST-182 — chapter notes shown in ⓘ (Claude, 2 Dec)
 - Chapter notes already exist (`RChapterNotes`, pref `r_chapter_notes`, JSON key `source|mangaUrl|chapterUrl`, written from the reader's 3-dot menu). `RMangaInfoActivity.loadChapterNotes()` reads them (+ chapter names/order via MangaRepository/ChapterRepository) and `EntriesPage` shows them on top of the info page (tap = edit/delete through `RChapterNotes.set`). NOT done: showing them as pins on the investigation board; the "الفصول ▾" filter in the manga details header. Not compiled/built.
 

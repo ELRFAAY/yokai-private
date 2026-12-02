@@ -161,7 +161,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                 }
             }
             // the notes written on chapters (reader's 3-dot menu > chapter note): (chapter url, chapter name, text)
-            var chNotes by remember { mutableStateOf(emptyList<Triple<String, String, String>>()) }
+            var chNotes by remember { mutableStateOf(emptyList<ChNote>()) }
             LaunchedEffect(Unit) { chNotes = withContext(Dispatchers.IO) { loadChapterNotes(source, url) } }
             val pager = rememberPagerState(pageCount = { 4 })
             val scope = rememberCoroutineScope()
@@ -224,7 +224,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     info.entries, chNotes,
                                     onEditNote = { cu, text ->
                                         eu.kanade.tachiyomi.util.RChapterNotes.set(source, url, cu, text)
-                                        chNotes = chNotes.mapNotNull { n -> if (n.first != cu) n else if (text.isBlank()) null else Triple(n.first, n.second, text) }
+                                        chNotes = chNotes.mapNotNull { n -> if (n.url != cu) n else if (text.isBlank()) null else n.copy(text = text) }
                                     },
                                 ) { update(info.copy(entries = it)) }
                                 1 -> GalleryPage(
@@ -260,8 +260,13 @@ class RMangaInfoActivity : AppCompatActivity() {
     }
 }
 
-/** The chapter notes of one manga, in chapter order: (chapter url, chapter name, text). */
-private suspend fun loadChapterNotes(source: Long, url: String): List<Triple<String, String, String>> {
+/** A note written on a chapter: [number] is the chapter number (null when the chapter is no longer in the database). */
+private data class ChNote(val url: String, val name: String, val text: String, val number: Float?)
+
+private fun fmtChapterNumber(n: Float): String = if (n == n.toInt().toFloat()) n.toInt().toString() else n.toString()
+
+/** The chapter notes of one manga, in chapter order. */
+private suspend fun loadChapterNotes(source: Long, url: String): List<ChNote> {
     return try {
         val prefs: PreferencesHelper = Injekt.get()
         val json = JSONObject(prefs.rChapterNotes().get())
@@ -272,8 +277,8 @@ private suspend fun loadChapterNotes(source: Long, url: String): List<Triple<Str
         val chapters = manga?.id?.let { Injekt.get<yokai.domain.chapter.ChapterRepository>().getChapters(it, false) }.orEmpty()
         found.map { (cu, text) ->
             val ch = chapters.firstOrNull { it.url == cu }
-            Triple(cu, ch?.name ?: cu, text) to (ch?.chapter_number ?: Float.MAX_VALUE)
-        }.sortedBy { it.second }.map { it.first }
+            ChNote(cu, ch?.name ?: cu, text, ch?.chapter_number?.takeIf { it >= 0f })
+        }.sortedBy { it.number ?: Float.MAX_VALUE }
     } catch (e: Throwable) {
         emptyList()
     }
@@ -316,7 +321,7 @@ private fun AddTile(icon: ImageVector, label: String, modifier: Modifier = Modif
 @Composable
 private fun EntriesPage(
     entries: List<RMangaInfo.Entry>,
-    chNotes: List<Triple<String, String, String>>,
+    chNotes: List<ChNote>,
     onEditNote: (String, String) -> Unit,
     onChange: (List<RMangaInfo.Entry>) -> Unit,
 ) {
@@ -330,11 +335,20 @@ private fun EntriesPage(
             itemsIndexed(chNotes) { _, n ->
                 Surface(
                     shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth().clickable { editingNote = n.first },
+                    modifier = Modifier.fillMaxWidth().clickable { editingNote = n.url },
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(n.second, fontWeight = FontWeight.Bold)
-                        Text(n.third, modifier = Modifier.padding(top = 4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (n.number != null) {
+                                Text(
+                                    "فصل ${fmtChapterNumber(n.number)}", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 10.dp, vertical = 2.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(n.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        }
+                        Text(n.text, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
@@ -367,11 +381,11 @@ private fun EntriesPage(
         }
     }
     editingNote?.let { cu ->
-        val cur = chNotes.firstOrNull { it.first == cu }
-        var text by remember(cu) { mutableStateOf(cur?.third.orEmpty()) }
+        val cur = chNotes.firstOrNull { it.url == cu }
+        var text by remember(cu) { mutableStateOf(cur?.text.orEmpty()) }
         AlertDialog(
             onDismissRequest = { editingNote = null },
-            title = { Text(cur?.second.orEmpty()) },
+            title = { Text(cur?.name.orEmpty()) },
             text = { OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 4, modifier = Modifier.fillMaxWidth()) },
             confirmButton = { TextButton(onClick = { onEditNote(cu, text); editingNote = null }) { Text("حفظ") } },
             dismissButton = { TextButton(onClick = { editingNote = null }) { Text("إلغاء") } },
