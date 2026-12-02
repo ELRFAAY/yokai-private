@@ -6,6 +6,9 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
+### NEWEST-182 — chapter notes shown in ⓘ (Claude, 2 Dec)
+- Chapter notes already exist (`RChapterNotes`, pref `r_chapter_notes`, JSON key `source|mangaUrl|chapterUrl`, written from the reader's 3-dot menu). `RMangaInfoActivity.loadChapterNotes()` reads them (+ chapter names/order via MangaRepository/ChapterRepository) and `EntriesPage` shows them on top of the info page (tap = edit/delete through `RChapterNotes.set`). NOT done: showing them as pins on the investigation board; the "الفصول ▾" filter in the manga details header. Not compiled/built.
+
 ### NEWEST-181 — backup option "الإضافات" (Claude, 2 Dec)
 - `BackupOptions.rExtras` (11th flag; `fromBooleanArray` tolerates old 10-entry arrays), label `backup_r_extras` in base strings.xml (Arabic text), `PreferenceBackupCreator.createApp(includePrivate, includeR)`: off = every `r_` pref and the extras (profile pictures, hidden lists, (i) screens, pinned, custom covers) are left out. Note: it rides on "app settings": if that one is off the extras are not saved either. Restore needs no change. Not compiled/built.
 

@@ -66,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -99,9 +100,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.setThemeByPref
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.presentation.theme.YokaiTheme
 import java.io.ByteArrayInputStream
@@ -155,6 +160,9 @@ class RMangaInfoActivity : AppCompatActivity() {
                     }
                 }
             }
+            // the notes written on chapters (reader's 3-dot menu > chapter note): (chapter url, chapter name, text)
+            var chNotes by remember { mutableStateOf(emptyList<Triple<String, String, String>>()) }
+            LaunchedEffect(Unit) { chNotes = withContext(Dispatchers.IO) { loadChapterNotes(source, url) } }
             val pager = rememberPagerState(pageCount = { 4 })
             val scope = rememberCoroutineScope()
             var headMenu by remember { mutableStateOf(false) }
@@ -212,7 +220,13 @@ class RMangaInfoActivity : AppCompatActivity() {
                         HorizontalDivider()
                         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                             when (page) {
-                                0 -> EntriesPage(info.entries) { update(info.copy(entries = it)) }
+                                0 -> EntriesPage(
+                                    info.entries, chNotes,
+                                    onEditNote = { cu, text ->
+                                        eu.kanade.tachiyomi.util.RChapterNotes.set(source, url, cu, text)
+                                        chNotes = chNotes.mapNotNull { n -> if (n.first != cu) n else if (text.isBlank()) null else Triple(n.first, n.second, text) }
+                                    },
+                                ) { update(info.copy(entries = it)) }
                                 1 -> GalleryPage(
                                     dir, info.maps, info.links,
                                     onAdd = { target = "maps"; picker.launch("image/*") },
@@ -243,6 +257,25 @@ class RMangaInfoActivity : AppCompatActivity() {
                     .putExtra(EXTRA_SOURCE, source).putExtra(EXTRA_URL, url).putExtra(EXTRA_TITLE, title),
             )
         }
+    }
+}
+
+/** The chapter notes of one manga, in chapter order: (chapter url, chapter name, text). */
+private suspend fun loadChapterNotes(source: Long, url: String): List<Triple<String, String, String>> {
+    return try {
+        val prefs: PreferencesHelper = Injekt.get()
+        val json = JSONObject(prefs.rChapterNotes().get())
+        val prefix = "$source|$url|"
+        val found = json.keys().asSequence().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) to json.optString(it) }.filter { it.second.isNotBlank() }.toList()
+        if (found.isEmpty()) return emptyList()
+        val manga = Injekt.get<yokai.domain.manga.MangaRepository>().getMangaByUrlAndSource(url, source)
+        val chapters = manga?.id?.let { Injekt.get<yokai.domain.chapter.ChapterRepository>().getChapters(it, false) }.orEmpty()
+        found.map { (cu, text) ->
+            val ch = chapters.firstOrNull { it.url == cu }
+            Triple(cu, ch?.name ?: cu, text) to (ch?.chapter_number ?: Float.MAX_VALUE)
+        }.sortedBy { it.second }.map { it.first }
+    } catch (e: Throwable) {
+        emptyList()
     }
 }
 
@@ -281,10 +314,31 @@ private fun AddTile(icon: ImageVector, label: String, modifier: Modifier = Modif
 
 /** Page 1: any number of information entries (a title and a text each): power system, characters, timeline... */
 @Composable
-private fun EntriesPage(entries: List<RMangaInfo.Entry>, onChange: (List<RMangaInfo.Entry>) -> Unit) {
+private fun EntriesPage(
+    entries: List<RMangaInfo.Entry>,
+    chNotes: List<Triple<String, String, String>>,
+    onEditNote: (String, String) -> Unit,
+    onChange: (List<RMangaInfo.Entry>) -> Unit,
+) {
+    var editingNote by remember { mutableStateOf<String?>(null) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         item {
             AddTile(Icons.Outlined.NoteAdd, "معلومة جديدة", Modifier.fillMaxWidth().height(76.dp)) { onChange(listOf(RMangaInfo.Entry("", "")) + entries) }
+        }
+        if (chNotes.isNotEmpty()) {
+            item { Text("📝 ملاحظات الفصول (${chNotes.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+            itemsIndexed(chNotes) { _, n ->
+                Surface(
+                    shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth().clickable { editingNote = n.first },
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(n.second, fontWeight = FontWeight.Bold)
+                        Text(n.third, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            item { HorizontalDivider() }
         }
         itemsIndexed(entries) { i, e ->
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -311,6 +365,17 @@ private fun EntriesPage(entries: List<RMangaInfo.Entry>, onChange: (List<RMangaI
                 }
             }
         }
+    }
+    editingNote?.let { cu ->
+        val cur = chNotes.firstOrNull { it.first == cu }
+        var text by remember(cu) { mutableStateOf(cur?.third.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { editingNote = null },
+            title = { Text(cur?.second.orEmpty()) },
+            text = { OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 4, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = { TextButton(onClick = { onEditNote(cu, text); editingNote = null }) { Text("حفظ") } },
+            dismissButton = { TextButton(onClick = { editingNote = null }) { Text("إلغاء") } },
+        )
     }
 }
 
