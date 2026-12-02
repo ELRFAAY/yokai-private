@@ -6,7 +6,10 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
-## NOW WORKING (Claude, 2 Dec 14:30): investigation board - next: full zoomable board view ("عرض كامل"), then side-by-side picture workspace, then joint investigation. PDF/RTL/move mode done (NEWEST-188, not built)
+## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
+
+### NEWEST-195 — owner input 2 Dec 21:21 (recorded BEFORE working)
+- Branch for all work = `r-00-5313` (handoff + code). Owner wants: (1) pictures INSIDE information entries / notes in ⓘ; (2) the information list look redone ("شكلها خالص مش عاجبني") - layouts proposed in chat, owner picks; (3) no build yet. Still open from before: reverse fast-scroll handle, tall combo card text, tea walk, hang (reader), peek-from-bottom art.
 
 ### NEWEST-194 — small dragon parks in empty space / tucks behind the edge (Claude, 2 Dec)
 - `RMascotView.smartPark()` (called from `wander()`): walks the view tree (`busyRects()`: visible non-blank TextViews + ImageViews, backdrops >50% of the screen ignored) and picks an empty spot (<2% overlap, one of the 4 nearest); if none, `tucked = true`: centre at -0.35*half / width+0.35*half on the edge strip with the least stuff, drawn at alpha 0.55 (`tuckA`), still grabbable (grab = untuck + go home). Pref `r_mascot_smart_park` (default on) + Settings > R switch; off = old fixed spots. Compose-only screens are not scanned (ComposeView ignored). Not compiled/built (owner says when).
