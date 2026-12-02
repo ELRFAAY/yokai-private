@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -630,6 +631,33 @@ private fun buildPdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: L
     doc.close()
 }
 
+/** The text size of the information (owner 2 Dec): A- / A+ in the editor, kept between launches. */
+private object InfoFont {
+    var sp by mutableStateOf(-1)
+    fun load(ctx: android.content.Context) {
+        if (sp < 0) sp = ctx.getSharedPreferences("r_info", android.content.Context.MODE_PRIVATE).getInt("font", 14)
+    }
+    fun change(ctx: android.content.Context, d: Int) {
+        load(ctx)
+        sp = (sp + d).coerceIn(10, 30)
+        ctx.getSharedPreferences("r_info", android.content.Context.MODE_PRIVATE).edit().putInt("font", sp).apply()
+    }
+}
+
+private val CHAPTER_REF = Regex("""(?:فصل|الفصل|chapter|ch\.?)\s*(\d+(?:\.\d+)?)""", RegexOption.IGNORE_CASE)
+
+/** Every "فصل N" written in the text becomes a blue link: tap = opens the reader on that chapter. One text can point to as many chapters as it likes. */
+@Composable
+private fun ChapterLinks(text: String, onOpen: (String) -> Unit) {
+    val nums = CHAPTER_REF.findAll(text).map { it.groupValues[1] }.distinct().toList()
+    if (nums.isEmpty()) return
+    Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(end = 8.dp)) {
+        nums.forEach { n ->
+            Text("فصل $n ▶", color = Color(0xFF1E88E5), fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onOpen(n) }.padding(horizontal = 8.dp, vertical = 6.dp))
+        }
+    }
+}
+
 // -------------------------------------------------------------------------------------------------------------
 // Lists in the information text (owner 2 Dec): "1. " numbering, "• " / "- " bullets, "[ ] " / "[x] " check boxes. Enter at the END of a list line
 // starts the next item (numbers count up, boxes start unchecked); Enter on an empty item ends the list.
@@ -669,7 +697,7 @@ private fun CheckLines(text: String, onChange: (String) -> Unit) {
                 onChange(copy.joinToString("\n"))
             }) {
                 androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = null)
-                Text(t.drop(4), modifier = Modifier.padding(start = 4.dp), textDecoration = if (checked) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                Text(t.drop(4), fontSize = InfoFont.sp.sp, modifier = Modifier.padding(start = 4.dp), textDecoration = if (checked) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
             }
         }
     }
@@ -749,6 +777,7 @@ private fun EntriesPage(
     onOpenChapter: (String) -> Unit,
     onChange: (List<RMangaInfo.Entry>) -> Unit,
 ) {
+    InfoFont.load(androidx.compose.ui.platform.LocalContext.current)
     var editingNote by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf<String?>(null) } // null = all types
@@ -850,16 +879,22 @@ private fun EntriesPage(
                             TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "[ ] ")) } }) { Text("☐ مربع") }
                             TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "• ")) } }) { Text("• نقطة") }
                             TextButton(onClick = { upd(e.id) { it.copy(text = appendLine(it.text, "1. ")) } }) { Text("1. رقم") }
+                            val fctx = androidx.compose.ui.platform.LocalContext.current
+                            TextButton(onClick = { InfoFont.change(fctx, -1) }) { Text("A-") }
+                            TextButton(onClick = { InfoFont.change(fctx, +1) }) { Text("A+") }
                         }
                         OutlinedTextField(
                             value = e.text, onValueChange = { v -> upd(e.id) { it.copy(text = autoList(it.text, v)) } },
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = InfoFont.sp.sp),
                             placeholder = { Text("اكتب المعلومة...") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                         )
                         CheckLines(e.text) { v -> upd(e.id) { it.copy(text = v) } }
+                        ChapterLinks(e.text, onOpenChapter)
                         if (e.text.length > 180) Text("أقل", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = false }.padding(vertical = 6.dp, horizontal = 4.dp))
                     } else {
-                        Text(e.text.take(180) + "…", modifier = Modifier.padding(end = 8.dp))
+                        Text(e.text.take(180) + "…", fontSize = InfoFont.sp.sp, modifier = Modifier.padding(end = 8.dp))
                         CheckLines(e.text) { v -> upd(e.id) { it.copy(text = v) } }
+                        ChapterLinks(e.text, onOpenChapter)
                         Text("المزيد", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { open = true }.padding(vertical = 6.dp, horizontal = 4.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
@@ -1152,7 +1187,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                     val hasExt = info.ext.any { it.node == n.id }
                     Box(
                         modifier = Modifier
-                            .offset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) }
+                            .absoluteOffset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) } // absolute: never mirrored, the drag and the strings are physical too
                             .size(width = if (isNote) 140.dp else 120.dp, height = if (isNote) 100.dp else 120.dp)
                             .background(if (n.id.startsWith("ch:")) Color(0xFFB3E5FC) else if (isNote) Color(0xFFFFF59D) else Color(0xFFFAFAFA))
                             .padding(5.dp)
