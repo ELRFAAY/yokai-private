@@ -74,7 +74,17 @@ class RMascotView(context: Context) : View(context) {
     // half of the little dragon's size. Settings > R > size (r_dragon_size), the same value the reader uses; refreshed every frame
     private var half = 36f * density
 
+    private var wornKey: String? = null // set on the first frame (prefs is declared further down)
+
     private fun refreshSize() {
+        // owner 2 Dec: the frames are drawn once, so a newly equipped accessory never showed on the home dragon until the app restarted
+        val worn = runCatching { prefs.rShopCobra().get() }.getOrDefault("")
+        if (wornKey == null) wornKey = worn
+        if (worn != wornKey) {
+            wornKey = worn
+            faces = loadFaces()
+            sageFaces = loadSage()
+        }
         // the dragon grows with reading: x0.80 at level 1 up to x1.15 at level 12 (RDragonLevel)
         half = prefs.rDragonSize().get().coerceIn(40, 160) / 2f * density *
             eu.kanade.tachiyomi.util.RDragonLevel.sizeFactor(eu.kanade.tachiyomi.util.RDragonLevel.info(eu.kanade.tachiyomi.util.RDragonLevel.totalXp(prefs)).level)
@@ -90,7 +100,9 @@ class RMascotView(context: Context) : View(context) {
         null
     }
 
-    private val faces: Map<Mood, Bitmap?> = mapOf(
+    private var faces: Map<Mood, Bitmap?> = loadFaces()
+
+    private fun loadFaces(): Map<Mood, Bitmap?> = mapOf(
         Mood.HAPPY to load(R.drawable.r_mascot_happy),
         Mood.HURT to load(R.drawable.r_mascot_hurt),
         Mood.SCARED to load(R.drawable.r_mascot_scared),
@@ -101,8 +113,10 @@ class RMascotView(context: Context) : View(context) {
     )
 
     // the wise old snake (hat and beard): sometimes shows up when you tap, and gives useless advice
-    private val sageFaces: Map<Mood, Bitmap?> by lazy {
-        mapOf(
+    private var sageFaces: Map<Mood, Bitmap?> = loadSage()
+
+    private fun loadSage(): Map<Mood, Bitmap?> {
+        return mapOf(
             // all from the owner's p5 wise-dragon sheet (branding/tools/make_sheets_2026_11_21b.py)
             Mood.HAPPY to load(R.drawable.r_sage_happy),
             Mood.HURT to load(R.drawable.r_sage_hurt),

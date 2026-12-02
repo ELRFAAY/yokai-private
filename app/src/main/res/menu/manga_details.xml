@@ -4,7 +4,7 @@
 
     <item
         android:id="@+id/action_r_info"
-        android:icon="@drawable/ic_info_outline_24dp"
+        android:icon="@drawable/ic_r_info_24dp"
         android:title="معلومات"
         app:showAsAction="ifRoom" />
 

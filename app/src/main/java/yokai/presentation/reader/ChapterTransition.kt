@@ -609,8 +609,6 @@ private fun BoxScope.RDragonItemOverlay(
                 }
             },
     )
-    if (armed) Image(painter = painterResource(R.drawable.r_cb_shield_on), contentDescription = null, modifier = Modifier.size(22.dp).align(Alignment.BottomEnd))
-    if (boostOn) Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(20.dp).align(Alignment.TopEnd))
     if (menu) {
         androidx.compose.ui.window.Popup(
             alignment = Alignment.TopCenter,
@@ -673,7 +671,9 @@ private fun androidx.compose.foundation.layout.RowScope.RComboBadges() {
     val armed = prefs.rShieldArmed().get() && prefs.rComboShields().get() > 0
     val showShield = xp.lastGain > 0 && xp.lastCombo >= 2 && (armed || xp.lastShieldUsed)
     val showPlus = xp.lastBoosted && xp.lastGain > 0
-    if (!showShield && !showPlus) return
+    // owner 2 Dec: the booster/protection markers live HERE (a small column at the side), never on top of the dragon
+    val boostOn = prefs.rBoostUntil().get() > now
+    if (!showShield && !showPlus && !boostOn) return
     Spacer(Modifier.width(10.dp))
     // owner 1 Dec: the two badges sit at the BOTTOM-END corner of the card
     Column(modifier = Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -702,6 +702,9 @@ private fun androidx.compose.foundation.layout.RowScope.RComboBadges() {
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
             )
+        }
+        if (boostOn) {
+            Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(22.dp))
         }
         if (showPlus) {
             Text(

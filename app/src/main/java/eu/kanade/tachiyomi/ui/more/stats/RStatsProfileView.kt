@@ -241,7 +241,8 @@ class RStatsProfileView(
         val heights = banners.map { heightOf(it) }
         val maxH = heights.maxOrNull() ?: (150 * d).toInt()
         val cur = heights.getOrNull(current) ?: maxH
-        val top = maxH - cur
+        // owner 2 Dec: no empty space above a short banner: everything moves up and the height follows the banner on show
+        val top = 0
         val cardLp = bannerCardView.layoutParams as? FrameLayout.LayoutParams ?: return
         val rowLp = bannerRow.layoutParams ?: return
         if (cardLp.height != cur || cardLp.topMargin != top) {
@@ -249,7 +250,7 @@ class RStatsProfileView(
             cardLp.topMargin = top
             bannerCardView.layoutParams = cardLp
         }
-        val rowH = maxH + avatarSize / 2
+        val rowH = cur + avatarSize / 2
         if (rowLp.height != rowH) {
             rowLp.height = rowH
             bannerRow.layoutParams = rowLp
