@@ -179,7 +179,7 @@ class RMangaInfoActivity : AppCompatActivity() {
             val pager = rememberPagerState(pageCount = { 4 })
             val scope = rememberCoroutineScope()
             var headMenu by remember { mutableStateOf(false) }
-            YokaiTheme {
+            RInfoTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(modifier = Modifier.fillMaxSize()) {
                         // banner, with the round picture on its bottom edge (middle) and the name under it
@@ -732,6 +732,28 @@ private suspend fun loadChapterNotes(source: Long, url: String): List<ChNote> {
         }.sortedBy { it.number ?: Float.MAX_VALUE }
     } catch (e: Throwable) {
         emptyList()
+    }
+}
+
+/**
+ * The look of the whole info screen (owner 2 Dec): pure switched-off black, dark-grey cards, and the logo's green (#51D163) as the one
+ * accent colour (titles, links, the selected tab, buttons). Everything inside (dialogs too) reads these colours.
+ */
+@Composable
+private fun RInfoTheme(content: @Composable () -> Unit) {
+    YokaiTheme {
+        val green = Color(0xFF51D163)
+        val cs = MaterialTheme.colorScheme.copy(
+            background = Color.Black, onBackground = Color(0xFFEDEDED),
+            surface = Color.Black, onSurface = Color(0xFFEDEDED),
+            surfaceVariant = Color(0xFF141414), onSurfaceVariant = Color(0xFFA8A8A8),
+            surfaceContainer = Color(0xFF141414), surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF242424),
+            primary = green, onPrimary = Color.Black,
+            primaryContainer = Color(0xFF12301A), onPrimaryContainer = green,
+            secondaryContainer = Color(0xFF141414), onSecondaryContainer = Color(0xFFEDEDED),
+            outline = Color(0xFF3A3A3A), outlineVariant = Color(0xFF262626),
+        )
+        MaterialTheme(colorScheme = cs, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) { content() }
     }
 }
 

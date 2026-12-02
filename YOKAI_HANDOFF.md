@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 
+### NEWEST-198 — info screen colours: pure black + logo green (Claude, 2 Dec)
+- Owner chose option 1 (dark calm): `RInfoTheme` in RMangaInfoActivity wraps YokaiTheme and overrides the colour scheme: background/surface black, cards #141414, accent = logo green #51D163 (sampled from branding/icon-source.jpg), text #EDEDED, dialogs #1C1C1C. Used by the whole screen incl. dialogs. NOT done: per-type colour strip on cards, "blurred banner background" option, settings switch for styles. Not compiled/built.
+
 ### NEWEST-197 — chapter notes back to a plain list (Claude, 2 Dec)
 - Owner 21:26: chapter notes must NOT be blue cards in the grid: now full-width list rows (`itemsIndexed(notesShown, span = full)`) with the chapter pill, name, text and a divider. Chapter references: `CHAPTER_REF` already matches "فصل N" anywhere in an entry text (also right after a hashtag, e.g. "#مهم فصل 31"), shown as blue "فصل N ▶" links under the text in the editor. Owner asked for look suggestions for the whole ⓘ (glass? colours? background): answered in chat, nothing built yet. Not compiled/built.
 
