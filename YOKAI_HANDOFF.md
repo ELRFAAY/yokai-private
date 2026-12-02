@@ -9,6 +9,9 @@
 ### NEWEST-184 — info page: search, types, pin, fold, chapter link (Claude, 2 Dec)
 - `Entry.type/pinned/chapter`; `EntriesPage` rewritten: search box (entries + chapter notes, chapter number matches too), type chips (عام/شخصية/قوة/مكان/حدث) as filter and per-entry dropdown, 📌 pin (pinned first), texts over 180 chars fold behind "المزيد", "عن الفصل" number + "فتح الفصل ▶" (`RMangaInfoActivity.openChapter` -> ReaderActivity.newIntent). Not compiled. TODO from owner list: chapter notes as board pins, text export, then build.
 
+### NEWEST-185 — chapter notes as pins on the board (Claude, 2 Dec)
+- `Info.cpos` (chapter url -> x,y), nodes `ch:<url>` (light blue sticky, label "فصل N") in `InvestigationPage(dir, info, chNotes, update)`; they can be dragged and tied with strings like any pin. Not compiled.
+
 ### NEWEST-183 — chapter number badge on the notes in ⓘ (Claude, 2 Dec)
 - `ChNote(url,name,text,number)`; each chapter note card in the info page shows a "فصل N" pill (number from `chapter_number`), sorted by number. Not compiled/built.
 

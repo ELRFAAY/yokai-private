@@ -233,7 +233,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     onAdd = { target = "maps"; picker.launch("image/*") },
                                     onLinks = { update(info.copy(links = it)) },
                                 ) { update(info.copy(maps = it)) }
-                                3 -> InvestigationPage(dir, info) { update(it) }
+                                3 -> InvestigationPage(dir, info, chNotes) { update(it) }
                                 else -> GalleryPage(
                                     dir, info.images, info.links,
                                     onAdd = { target = "images"; picker.launch("image/*") },
@@ -650,16 +650,21 @@ private class Node(val id: String, val label: String, val file: String?, val tex
  * with everything tied to it, jump along a string, or tie it to a pin of ANOTHER manga's board. "عرض كامل" lists everything at once.
  */
 @Composable
-private fun InvestigationPage(dir: File, info: RMangaInfo.Info, update: (RMangaInfo.Info) -> Unit) {
+private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>, update: (RMangaInfo.Info) -> Unit) {
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
     val infoNow = rememberUpdatedState(info)
-    val nodes = remember(info.entries, info.images, info.maps) {
+    val nodes = remember(info.entries, info.images, info.maps, info.cpos, chNotes) {
         val all = ArrayList<Node>()
         fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
         info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size))) }
         info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size))) }
         info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size))) }
+        // the notes written on chapters are pins too
+        chNotes.forEach { c ->
+            val cp = info.cpos[c.url]
+            all.add(Node("ch:" + c.url, c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name, null, c.text, cp?.first ?: -1f, cp?.second ?: -1f, def(all.size)))
+        }
         all
     }
     val pos = remember { mutableStateMapOf<String, Offset>() }
@@ -672,6 +677,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, update: (RMangaI
                 entries = cur.entries.map { e -> pos[e.id]?.let { e.copy(x = it.x, y = it.y) } ?: e },
                 images = cur.images.map { c -> pos[c.file]?.let { c.copy(x = it.x, y = it.y) } ?: c },
                 maps = cur.maps.map { c -> pos[c.file]?.let { c.copy(x = it.x, y = it.y) } ?: c },
+                cpos = cur.cpos + nodesNow.value.filter { it.id.startsWith("ch:") }.mapNotNull { n -> pos[n.id]?.let { n.id.removePrefix("ch:") to (it.x to it.y) } },
             ),
         )
     }
@@ -733,7 +739,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, update: (RMangaI
                         modifier = Modifier
                             .offset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) }
                             .size(width = if (isNote) 140.dp else 120.dp, height = if (isNote) 100.dp else 120.dp)
-                            .background(if (isNote) Color(0xFFFFF59D) else Color(0xFFFAFAFA))
+                            .background(if (n.id.startsWith("ch:")) Color(0xFFB3E5FC) else if (isNote) Color(0xFFFFF59D) else Color(0xFFFAFAFA))
                             .padding(5.dp)
                             .then(if (marked) Modifier.border(3.dp, Color(0xFFFF5252)) else Modifier)
                             .pointerInput(n.id, linkMode, colorIdx) {
@@ -987,6 +993,8 @@ object RMangaInfo {
         val images: List<Cap> = emptyList(),
         val links: List<Link> = emptyList(),
         val ext: List<Ext> = emptyList(),
+        /** board positions of the chapter-note pins (chapter url -> x, y in dp) */
+        val cpos: Map<String, Pair<Float, Float>> = emptyMap(),
         // who this folder belongs to (so another manga can link here and open it)
         val title: String = "",
         val source: Long = 0L,
@@ -1033,7 +1041,9 @@ object RMangaInfo {
         if (xa != null) for (i in 0 until xa.length()) xa.optJSONObject(i)?.let {
             ext += Ext(it.optString("node"), it.optLong("source"), it.optString("url"), it.optString("title"), it.optString("otherNode"), it.optString("label"))
         }
-        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, o.optString("title"), o.optLong("source"), o.optString("url"))
+        val cpos = HashMap<String, Pair<Float, Float>>()
+        o.optJSONObject("cpos")?.let { co -> co.keys().forEach { k -> co.optJSONArray(k)?.let { a -> cpos[k] = a.optDouble(0).toFloat() to a.optDouble(1).toFloat() } } }
+        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, cpos, o.optString("title"), o.optLong("source"), o.optString("url"))
     }.getOrDefault(Info())
 
     fun save(dir: File, info: Info) {
@@ -1043,6 +1053,7 @@ object RMangaInfo {
             o.put("banner", info.banner)
             o.put("avatar", info.avatar)
             o.put("title", info.title)
+            o.put("cpos", JSONObject().apply { info.cpos.forEach { (k, v) -> put(k, JSONArray().put(v.first.toDouble()).put(v.second.toDouble())) } })
             o.put("source", info.source)
             o.put("url", info.url)
             o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("type", it.type).put("pinned", it.pinned).put("chapter", it.chapter)) } })
