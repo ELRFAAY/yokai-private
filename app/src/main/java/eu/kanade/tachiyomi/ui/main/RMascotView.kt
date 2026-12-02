@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewConfiguration
 import android.view.animation.AnimationUtils
 import eu.kanade.tachiyomi.R
@@ -421,8 +422,11 @@ class RMascotView(context: Context) : View(context) {
     private var wanderX = Float.NaN
     private var wanderY = Float.NaN
     private var nextWanderAt = 0L
-    private fun homeX() = if (wanderX.isNaN()) baseHomeX() else wanderX.coerceIn(half + 8f * density, max(half + 8f * density, width - half - 8f * density))
-    private fun homeY() = if (wanderY.isNaN()) baseHomeY() else wanderY.coerceIn(minY(), maxY())
+    // R (owner 2 Dec): when no empty spot exists he tucks half-way behind the screen edge, see-through, and can still be dragged out
+    private var tucked = false
+    private var tuckA = 1f
+    private fun homeX() = if (tucked && !wanderX.isNaN()) wanderX else if (wanderX.isNaN()) baseHomeX() else wanderX.coerceIn(half + 8f * density, max(half + 8f * density, width - half - 8f * density))
+    private fun homeY() = if (tucked && !wanderY.isNaN()) wanderY.coerceIn(minY(), maxY()) else if (wanderY.isNaN()) baseHomeY() else wanderY.coerceIn(minY(), maxY())
 
     /** Every 25-60 s of quiet he picks another safe spot (the existing glide-home code then walks him there smoothly). */
     private fun wander(now: Long) {
@@ -436,6 +440,8 @@ class RMascotView(context: Context) : View(context) {
         val top = minY()
         val bottom = maxY()
         val mid = (top + bottom) / 2f
+        if (prefs.rMascotSmartPark().get() && smartPark(left, right, top, bottom)) return
+        tucked = false
         // safe spots: both edges at the top / middle / bottom of the free area (never under the toolbar or the bottom bar)
         val spots = listOf(
             Pair(baseHomeX(), baseHomeY()),
@@ -447,6 +453,88 @@ class RMascotView(context: Context) : View(context) {
         val pick = spots.randomOrNull() ?: return
         wanderX = pick.first
         wanderY = pick.second
+    }
+
+    /** Every text and picture on the screen (leaf views), in this view's coordinates: the places the dragon must not stand on. */
+    private fun busyRects(): List<RectF> {
+        val out = ArrayList<RectF>()
+        val root = rootView as? ViewGroup ?: return out
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        val screenArea = resources.displayMetrics.let { it.widthPixels.toFloat() * it.heightPixels }
+        val r = android.graphics.Rect()
+        fun walk(v: View) {
+            if (v === this || v.visibility != VISIBLE || v.alpha < 0.05f) return
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) walk(v.getChildAt(i))
+                return
+            }
+            val busy = (v is android.widget.TextView && !v.text.isNullOrBlank()) || v is android.widget.ImageView
+            if (!busy || !v.getGlobalVisibleRect(r)) return
+            if (r.width().toFloat() * r.height() > screenArea * 0.5f) return // a backdrop, not content
+            out.add(RectF(r.left - loc[0].toFloat(), r.top - loc[1].toFloat(), r.right - loc[0].toFloat(), r.bottom - loc[1].toFloat()))
+        }
+        walk(root)
+        return out
+    }
+
+    private fun overlapArea(rects: List<RectF>, l: Float, t: Float, r: Float, b: Float): Float {
+        var sum = 0f
+        for (q in rects) {
+            val w = min(r, q.right) - max(l, q.left)
+            val h = min(b, q.bottom) - max(t, q.top)
+            if (w > 0f && h > 0f) sum += w * h
+        }
+        return sum
+    }
+
+    /**
+     * Looks for an EMPTY place (no text, no cover) big enough for him and walks there. When there is none he tucks half-way behind
+     * the nearer screen edge, see-through, where he stays draggable. Returns false when nothing could be decided (the old fixed spots are used).
+     */
+    private fun smartPark(left: Float, right: Float, top: Float, bottom: Float): Boolean {
+        val rects = try { busyRects() } catch (e: Throwable) { return false }
+        if (rects.isEmpty()) return false
+        val size = half * 1.7f
+        val area = size * size
+        val step = size * 0.6f
+        var best: Pair<Float, Float>? = null
+        val free = ArrayList<Pair<Float, Float>>()
+        var cx = left
+        while (cx <= right) {
+            var cy = top
+            while (cy <= bottom) {
+                if (overlapArea(rects, cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f) < area * 0.02f &&
+                    hypot(cx - x, cy - y) > 90f * density
+                ) free.add(cx to cy)
+                cy += step
+            }
+            cx += step
+        }
+        if (free.isNotEmpty()) {
+            // one of the nearest few (so he does not cross the whole screen every time)
+            best = free.sortedBy { hypot(it.first - x, it.second - y) }.take(4).random()
+            tucked = false
+            wanderX = best.first
+            wanderY = best.second
+            return true
+        }
+        // no free place: the edge strip with the least stuff in it
+        var bestSide = 0
+        var bestY = top
+        var bestOv = Float.MAX_VALUE
+        var cy = top
+        while (cy <= bottom) {
+            val lo = overlapArea(rects, 0f, cy - size / 2f, size * 0.5f, cy + size / 2f)
+            val ro = overlapArea(rects, width - size * 0.5f, cy - size / 2f, width.toFloat(), cy + size / 2f)
+            if (lo < bestOv) { bestOv = lo; bestSide = 0; bestY = cy }
+            if (ro < bestOv) { bestOv = ro; bestSide = 1; bestY = cy }
+            cy += step
+        }
+        tucked = true
+        wanderX = if (bestSide == 0) -half * 0.35f else width + half * 0.35f
+        wanderY = bestY
+        return true
     }
 
     private fun minY() = half + 24f * density
@@ -604,6 +692,7 @@ class RMascotView(context: Context) : View(context) {
         }
 
         updateLook(now, dt)
+        tuckA += ((if (tucked) 0.55f else 1f) - tuckA) * (1f - exp(-dt * 4f))
 
         val iterator = dots.iterator()
         while (iterator.hasNext()) {
@@ -1129,6 +1218,11 @@ class RMascotView(context: Context) : View(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!positioned || tfStart != 0L || hypot(event.x - x, event.y - y) > half * 1.1f) return false
+                if (tucked) { // pulled out of his hiding place: back to normal, he walks home later
+                    tucked = false
+                    wanderX = Float.NaN
+                    wanderY = Float.NaN
+                }
                 state = State.GRABBED
                 grabDx = x - event.x
                 grabDy = y - event.y
@@ -1389,10 +1483,10 @@ class RMascotView(context: Context) : View(context) {
             dest.set(-half, -half, half, half)
         }
         if (previous != null) {
-            bitmapPaint.alpha = 255
+            bitmapPaint.alpha = (tuckA * 255f).toInt().coerceIn(0, 255)
             canvas.drawBitmap(previous, null, dest, bitmapPaint)
         }
-        bitmapPaint.alpha = (fade * 255f).toInt().coerceIn(0, 255)
+        bitmapPaint.alpha = (fade * tuckA * 255f).toInt().coerceIn(0, 255)
         canvas.drawBitmap(current, null, dest, bitmapPaint)
         bitmapPaint.alpha = 255
         canvas.restore()

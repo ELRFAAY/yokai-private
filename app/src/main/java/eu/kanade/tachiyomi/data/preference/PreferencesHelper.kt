@@ -320,6 +320,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     /** The little dragon walks by himself between a few safe spots (edges and the free middle), never over the bars. */
     fun rMascotWander() = preferenceStore.getBoolean("r_mascot_wander", true)
+    fun rMascotSmartPark() = preferenceStore.getBoolean("r_mascot_smart_park", true)
 
     /**
      * The small dragon's size in dp. ONE value for the home screen and the reader (the dragon, the reader visits and

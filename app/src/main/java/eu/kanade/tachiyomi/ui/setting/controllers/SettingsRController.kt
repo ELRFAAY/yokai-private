@@ -343,6 +343,14 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rMascotSmartPark())
+                title = "التنين يركن في مكان فاضي"
+                rIcon(R.drawable.ic_swap_vert_24dp)
+                summary = "لما يتحرك لوحده بيدوّر على مكان فاضي (مش فوق كلام ولا كفر). لو مفيش، بيدخل نص جسمه ورا حرف الشاشة وبيبقى شفاف، وتقدر تسحبه منه."
+                preferences.rMascot().changesIn(viewScope) { isEnabled = it }
+            }
+
+            switchPreference {
                 bindTo(preferences.rMascotTransform())
                 title = "تحويل التنين الصغير"
                 rIcon(R.drawable.ic_r_swap)

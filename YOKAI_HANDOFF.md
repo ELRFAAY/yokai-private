@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 14:30): investigation board - next: full zoomable board view ("عرض كامل"), then side-by-side picture workspace, then joint investigation. PDF/RTL/move mode done (NEWEST-188, not built)
 
+### NEWEST-194 — small dragon parks in empty space / tucks behind the edge (Claude, 2 Dec)
+- `RMascotView.smartPark()` (called from `wander()`): walks the view tree (`busyRects()`: visible non-blank TextViews + ImageViews, backdrops >50% of the screen ignored) and picks an empty spot (<2% overlap, one of the 4 nearest); if none, `tucked = true`: centre at -0.35*half / width+0.35*half on the edge strip with the least stuff, drawn at alpha 0.55 (`tuckA`), still grabbable (grab = untuck + go home). Pref `r_mascot_smart_park` (default on) + Settings > R switch; off = old fixed spots. Compose-only screens are not scanned (ComposeView ignored). Not compiled/built (owner says when).
+
 ### NEWEST-193 — download cache retry after a failed scan (Claude, 2 Dec)
 - Owner: after a "Brotli decoder initialization failed" error the download badges, the banners in the downloaded filter and "downloaded" filter results vanished (files exist, chapters open fast, library intact). Cause = the download cache scan ended with an empty/failed index kept for `renewInterval`. Now a failed scan sets `retrySoon` (re-scan after ~20 s). Immediate remedy for the owner: Settings > Advanced > force download cache refresh. Library items were NOT deleted. Not compiled/built.
 
