@@ -353,6 +353,29 @@ private fun ReadTimeCard(readMillis: () -> Long) {
     }
     if (millis < 5_000L) return
 
+    // owner 1.10.x screenshot: the bubble overflowed the card edge and sat on the text. It now has its OWN strip ABOVE the whole row, on the dragon's side
+    var say by remember { mutableStateOf<String?>(null) }
+    val strip = remember { runCatching { Injekt.get<PreferencesHelper>().let { it.rChapterSleep().get() && !it.rDragonsOff().get() } }.getOrDefault(false) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+    if (strip) {
+        Box(modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.BottomStart) {
+            say?.let {
+                androidx.compose.material3.Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    color = androidx.compose.ui.graphics.Color.White,
+                    shadowElevation = 2.dp,
+                ) {
+                    androidx.compose.material3.Text(
+                        text = it,
+                        color = androidx.compose.ui.graphics.Color(0xFF222222),
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        modifier = Modifier.widthIn(max = 230.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -409,43 +432,8 @@ private fun ReadTimeCard(readMillis: () -> Long) {
                     modifier = Modifier.size(64.dp),
                 )
             } else if (sleepOn) {
-                // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen
-                var say by remember { mutableStateOf<String?>(null) }
-                // the bubble lives in its own reserved strip above the dragon (an offset bubble was clipped by the card)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // owner 1 Dec (1.10.3 report): the bubble made the dragon's column as wide as the sentence, which squeezed the read-time/XP text into
-                    // a thin column. Now the column keeps the dragon's width (64 dp); the bubble may overflow sideways (unbounded) and is up to 2 lines
-                    // with a small tail pointing down at the dragon.
-                    Box(modifier = Modifier.width(64.dp).height(44.dp), contentAlignment = Alignment.BottomCenter) {
-                        say?.let {
-                            Column(
-                                modifier = Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                androidx.compose.material3.Surface(
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                                    color = androidx.compose.ui.graphics.Color.White,
-                                    shadowElevation = 2.dp,
-                                ) {
-                                    androidx.compose.material3.Text(
-                                        text = it,
-                                        color = androidx.compose.ui.graphics.Color(0xFF222222),
-                                        fontSize = 12.sp,
-                                        maxLines = 2,
-                                        modifier = Modifier.widthIn(max = 190.dp).padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
-                                androidx.compose.foundation.Canvas(Modifier.size(width = 12.dp, height = 6.dp)) {
-                                    val path = androidx.compose.ui.graphics.Path().apply {
-                                        moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close()
-                                    }
-                                    drawPath(path, androidx.compose.ui.graphics.Color.White)
-                                }
-                            }
-                        }
-                    }
-                    AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64; onSay = { say = it } } })
-                }
+                // R (step 4): sleepy dragon: night cap -> tea -> blanket -> sleep, the longer the owner stays on this screen; his words go to the strip above
+                AndroidView(factory = { ctx -> eu.kanade.tachiyomi.ui.main.RChapterSleepView(ctx).apply { sizeDp = 64; onSay = { say = it } } })
             } else if (floatOn) {
                 // text is after the dragon in the row: it points toward it (right in LTR, left in RTL)
                 val textOnRight = LocalLayoutDirection.current == LayoutDirection.Ltr
@@ -497,6 +485,7 @@ private fun ReadTimeCard(readMillis: () -> Long) {
             RComboLines()
         }
         RComboBadges()
+    }
     }
 }
 
