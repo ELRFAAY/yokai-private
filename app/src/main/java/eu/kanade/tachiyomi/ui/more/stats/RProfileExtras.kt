@@ -152,7 +152,7 @@ object RProfileExtras {
             },
             LinearLayout.LayoutParams(dp(ctx, 200f), dp(ctx, 240f)).apply { gravity = Gravity.CENTER_HORIZONTAL },
         )
-        c.addView(small(ctx, if (outfit.isNotEmpty()) "لابسة حاجة من الشوب" else "مرحلة ${stage + 1} من 5 (بتكبر مع مستوى التنين)").apply { gravity = Gravity.CENTER_HORIZONTAL })
+        c.addView(small(ctx, if (eu.kanade.tachiyomi.util.RAccessories.equipped(prefs).isNotEmpty()) "لابسة حاجة من الشوب" else "مرحلة ${stage + 1} من 5 (بتكبر مع مستوى التنين)").apply { gravity = Gravity.CENTER_HORIZONTAL })
         return c
     }
 
