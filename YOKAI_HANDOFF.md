@@ -8,6 +8,9 @@
 
 ## NOW WORKING (Claude, 2 Dec 14:30): investigation board - next: full zoomable board view ("عرض كامل"), then side-by-side picture workspace, then joint investigation. PDF/RTL/move mode done (NEWEST-188, not built)
 
+### NEWEST-190 — combo shield badge: bigger + readable (Claude, 2 Dec)
+Owner: the shield next to the card was tiny and its bubble text vanished (only a stray mark showed: the Column was as wide as the 24 dp icon so the clock text was clipped). `RComboBadges`: shield 24 -> 34 dp (booster 22 -> 30), bubble `wrapContentWidth(unbounded)` 11 sp, and TAP on the shield = a 5 s explanation ("الدرع بيحمي الكومبو لو وقفت قراية.. متبقي mm:ss" / used). Built right after.
+
 ### NEWEST-189 — chapter card: sleep/tea bubble moved to its own strip above the row (Claude, 2 Dec)
 Owner screenshot (pirate-hat tea dragon): the bubble was cut at the card's right edge and sat on top of "قعدت 18 دقيقة". Now `ReadTimeCard` is a Column: a 44 dp strip (only when the sleep/tea dragon is on) with the bubble aligned to the dragon's side (max 230 dp, 2 lines), then the Row. The tail triangle is gone. `say` is hoisted to `ReadTimeCard`. Not built yet.
 

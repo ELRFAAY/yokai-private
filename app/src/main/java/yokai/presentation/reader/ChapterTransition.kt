@@ -668,16 +668,28 @@ private fun androidx.compose.foundation.layout.RowScope.RComboBadges() {
     Column(modifier = Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.CenterHorizontally) {
         if (showShield) {
             val left = remember(now) { xp.comboRemainingMs(ctx) }
-            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), color = androidx.compose.ui.graphics.Color.White) {
+            // owner 2 Dec: the shield was too small and its bubble text was cut to one letter (the column is only as wide as the icon): the bubble
+            // may overflow sideways (unbounded) and a tap on the shield explains it in words for a few seconds
+            var explain by remember { mutableStateOf(0L) }
+            val showExplain = now < explain
+            androidx.compose.material3.Surface(
+                modifier = Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                color = androidx.compose.ui.graphics.Color.White,
+            ) {
                 Text(
-                    text = fmtClock(left),
+                    text = if (showExplain) {
+                        if (xp.lastShieldUsed) "الدرع اتستخدم وأنقذ الكومبو" else "الدرع بيحمي الكومبو لو وقفت قراية.. متبقي ${fmtClock(left)}"
+                    } else {
+                        fmtClock(left)
+                    },
                     color = androidx.compose.ui.graphics.Color(0xFF222222),
-                    fontSize = 9.sp,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    fontSize = 11.sp,
+                    maxLines = 2,
+                    modifier = Modifier.widthIn(max = 200.dp).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
-            androidx.compose.foundation.Canvas(modifier = Modifier.size(width = 8.dp, height = 4.dp)) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.size(width = 10.dp, height = 5.dp)) {
                 val path = androidx.compose.ui.graphics.Path().apply {
                     moveTo(0f, 0f)
                     lineTo(size.width, 0f)
@@ -689,11 +701,11 @@ private fun androidx.compose.foundation.layout.RowScope.RComboBadges() {
             Image(
                 painter = painterResource(if (xp.lastShieldUsed) R.drawable.r_cb_shield_used else R.drawable.r_cb_shield_on),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(34.dp).clickable { explain = System.currentTimeMillis() + 5000L },
             )
         }
         if (boostOn) {
-            Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(22.dp))
+            Image(painter = painterResource(R.drawable.r_cb_boost), contentDescription = null, modifier = Modifier.size(30.dp))
         }
         if (showPlus) {
             Text(
