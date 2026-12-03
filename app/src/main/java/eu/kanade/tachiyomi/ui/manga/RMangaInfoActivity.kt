@@ -303,6 +303,8 @@ class RMangaInfoActivity : AppCompatActivity() {
                                             Box(modifier = Modifier.weight(1f - boardRatio).fillMaxWidth()) {
                                                 EntriesPage(
                                                     dir, info.entries, chNotes,
+                                                    gallery = info.images + info.maps, links = info.links,
+                                                    onLinks = { update(info.copy(links = it)) },
                                                     onAddPics = { id -> target = "entry:$id"; picker.launch("image/*") },
                                                     onOpenChapter = { num -> openChapter(source, url, num) },
                                                     onEditNote = { cu, text ->
