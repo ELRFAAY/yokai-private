@@ -7,7 +7,8 @@ import uy.kohesive.injekt.api.get
 
 /**
  * R: XP per finished chapter with a combo. A reading session = chapters finished with gaps under 30 minutes.
- * Doubles per chapter of the session: 10, 20, 40, 80... XP (owner, 24 Nov 15:08), x1024 at most. The base is
+ * Doubles per chapter of the session: 10, 20, 40, 80... XP (owner, 24 Nov 15:08). Without the combo shield the multiplier stops at x30
+ * (owner, 2 Dec); the shield lifts that cap for the rest of the combo. The base is
  * [RDragonLevel.XP_PER_CHAPTER]; the extra part is saved in `r_dragon_xp_bonus` so the history based total stays valid.
  */
 object RXp {
@@ -71,13 +72,26 @@ object RXp {
     /** The small dragon cheers every 10 chapters in a row (10, 20, 30 ...). */
     fun isCheerCount(count: Int): Boolean = count > 0 && count % 10 == 0
 
-    fun multiplier(count: Int): Float = (1L shl (count - 1).coerceIn(0, MAX_DOUBLINGS)).toFloat()
+    /** Without the shield the multiplier never goes above this (owner 2 Dec: "x30 at most, with the shield it goes on"). */
+    const val MAX_FREE_MULTIPLIER = 30L
+
+    fun multiplier(count: Int, uncapped: Boolean = false): Float {
+        val raw = (1L shl (count - 1).coerceIn(0, MAX_DOUBLINGS)).toFloat()
+        return if (uncapped) raw else minOf(raw, MAX_FREE_MULTIPLIER.toFloat())
+    }
+
+    /** The multiplier of the running combo as it is now (reads the saved "shield lifted the cap" flag). */
+    fun currentMultiplier(context: Context, count: Int): Float =
+        multiplier(count, context.getSharedPreferences("r_xp", Context.MODE_PRIVATE).getBoolean("uncapped", false))
 
     /** x2 per chapter with no practical limit: 2^58 x 10 XP is the biggest value that still fits a Long. */
     private const val MAX_DOUBLINGS = 58
 
     /** XP of the [count]-th chapter of a session: 10, 20, 40, 80 ... (Long). */
-    fun gainFor(count: Int): Long = RDragonLevel.XP_PER_CHAPTER.toLong() shl (count - 1).coerceIn(0, MAX_DOUBLINGS)
+    fun gainFor(count: Int, uncapped: Boolean = false): Long {
+        val raw = RDragonLevel.XP_PER_CHAPTER.toLong() shl (count - 1).coerceIn(0, MAX_DOUBLINGS)
+        return if (uncapped) raw else minOf(raw, RDragonLevel.XP_PER_CHAPTER * MAX_FREE_MULTIPLIER)
+    }
 
     /** Keeps a running combo alive while the owner does something else in the reader (e.g. opens the chapter list): refreshes the time of the last read. */
     fun touch(context: Context) {
@@ -121,19 +135,28 @@ object RXp {
         // R reactions: a combo of 3+ chapters that just broke makes the small dragon angry (shown when the main screen is back)
         if (!keep && last > 0L && oldCount >= 3) RReactions.queue("angry")
         val count = (if (keep) sp.getInt("count", 0) else 0) + 1
-        val mult = multiplier(count)
+        // the cap lifted by a shield stays lifted until this combo breaks
+        var uncapped = keep && sp.getBoolean("uncapped", false)
+        // the first time the multiplier would pass x30: an armed shield (bought, switched on by the owner) lifts the cap
+        if (!uncapped && multiplier(count, true) > MAX_FREE_MULTIPLIER && prefs.rShieldArmed().get() && prefs.rComboShields().get() > 0) {
+            prefs.rComboShields().set(prefs.rComboShields().get() - 1)
+            prefs.rShieldArmed().set(false)
+            uncapped = true
+            shieldUsed = true
+        }
+        val mult = multiplier(count, uncapped)
         // R shop: x2 XP booster while it is active
         val boost = if (prefs.rBoostUntil().get() > now) 2L else 1L
-        val gain = gainFor(count) * boost
+        val gain = gainFor(count, uncapped) * boost
         val extra = gain - RDragonLevel.XP_PER_CHAPTER
-        sp.edit().putLong("last", now).putInt("count", count).apply()
+        sp.edit().putLong("last", now).putInt("count", count).putBoolean("uncapped", uncapped).apply()
         RDragonLevel.addXp(prefs, gain, extra)
         lastGain = gain
         lastMultiplier = mult
         lastCombo = count
         lastShieldUsed = shieldUsed
         lastBoosted = boost > 1L
-        lastComboPart = gainFor(count)
+        lastComboPart = gainFor(count, uncapped)
         // R reactions: cheering when this chapter raised the level
         if (levelBefore > 0 && runCatching { RDragonLevel.info(RDragonLevel.totalXp(prefs)).displayLevel }.getOrDefault(0) > levelBefore) RReactions.queue("cheer")
         onGain?.let { cb ->

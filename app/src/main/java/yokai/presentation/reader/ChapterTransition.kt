@@ -532,7 +532,7 @@ private fun RComboLines() {
             Spacer(Modifier.width(4.dp))
             val plural = if (combo in 3..10) "فصول" else "فصل"
             Text(
-                text = "كومبو ×${eu.kanade.tachiyomi.util.RDragonLevel.compact(xp.multiplier(combo).toLong())} · $combo $plural",
+                text = "كومبو ×${eu.kanade.tachiyomi.util.RDragonLevel.compact(xp.currentMultiplier(ctxC, combo).toLong())} · $combo $plural",
                 style = MaterialTheme.typography.bodySmall,
                 color = androidx.compose.ui.graphics.Color(0xFFFF9800),
             )
