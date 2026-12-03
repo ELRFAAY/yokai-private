@@ -725,6 +725,326 @@ private fun CheckLines(text: String, onChange: (String) -> Unit) {
     }
 }
 
+// -------------------------------------------------------------------------------------------------------------
+// Joint investigation (owner 2 Dec): the pins of two tied manga on ONE board, each manga on its own side (blue / orange
+// border), tied with strings. Stored apart in `r_info/_joint/` so neither manga's own board changes.
+// -------------------------------------------------------------------------------------------------------------
+@Composable
+private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RMangaInfo.Rel, onClose: () -> Unit) {
+    val density = LocalDensity.current.density
+    val dirA = remember { RMangaInfo.dir(ctx, a.source, a.url) }
+    val dirB = remember { RMangaInfo.dir(ctx, rel.source, rel.url) }
+    val b = remember { RMangaInfo.load(dirB) }
+    val keyA = remember { RMangaInfo.key(a.source, a.url) }
+    val keyB = remember { RMangaInfo.key(rel.source, rel.url) }
+    val file = remember { RMangaInfo.jointFile(ctx, a, rel) }
+    var joint by remember { mutableStateOf(RMangaInfo.loadJoint(file)) }
+    fun commit(j: RMangaInfo.Joint) {
+        joint = j
+        RMangaInfo.saveJoint(file, j)
+    }
+    val nodes = remember {
+        val out = ArrayList<Node>()
+        listOf(Triple(0, a, keyA), Triple(1, b, keyB)).forEach { (side, info, key) ->
+            buildNodes(info, emptyList()).forEachIndexed { i, n ->
+                val def = Offset((if (side == 0) 20f else 470f) + (i % 3) * 140f, 70f + (i / 3) * 150f)
+                out.add(Node(key + "|" + n.id, n.label, n.file, n.text, -1f, -1f, def, n.type, side))
+            }
+        }
+        out
+    }
+    val pos = remember { mutableStateMapOf<String, Offset>().apply { joint.pos.forEach { (k, v) -> put(k, Offset(v.first, v.second)) } } }
+    fun posOf(n: Node): Offset = pos[n.id] ?: n.def
+    fun savePos() {
+        commit(joint.copy(pos = nodes.associate { n -> val o = posOf(n); n.id to (o.x to o.y) }))
+    }
+    // every pin gets its first place once and for all
+    LaunchedEffect(Unit) {
+        if (nodes.any { pos[it.id] == null }) {
+            nodes.forEach { if (pos[it.id] == null) pos[it.id] = it.def }
+            savePos()
+        }
+    }
+    fun labelOf(id: String): String = nodes.firstOrNull { it.id == id }?.label ?: "—"
+    // the strings already made between the pins of these two manga from the single boards
+    val extLines = remember(a, rel) {
+        a.ext.filter { it.source == rel.source && it.url == rel.url }.map { (keyA + "|" + it.node) to (keyB + "|" + it.otherNode) }
+    }
+
+    var moveMode by remember { mutableStateOf(false) }
+    var linkMode by remember { mutableStateOf(false) }
+    var first by remember { mutableStateOf<String?>(null) }
+    var colorIdx by remember { mutableStateOf(0) }
+    var open by remember { mutableStateOf<String?>(null) }
+    var editLink by remember { mutableStateOf<RMangaInfo.Link?>(null) }
+    var scale by remember { mutableStateOf(0f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var fitTick by remember { mutableStateOf(0) }
+    val labelPaint = remember(density) {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 13f * density
+            color = 0xFFFFFFFF.toInt()
+            textAlign = android.graphics.Paint.Align.CENTER
+            isFakeBoldText = true
+            setShadowLayer(4f * density, 0f, 0f, 0xFF000000.toInt())
+        }
+    }
+    val sideColors = listOf(Color(0xFF1976D2), Color(0xFFF57C00))
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("تحقيق مشترك", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp).weight(1f))
+                    Text("إغلاق", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onClose() }.padding(10.dp))
+                }
+                Row(modifier = Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(sideColors[0]))
+                    Text(a.title.ifBlank { "المانجا دي" }, modifier = Modifier.padding(horizontal = 6.dp), fontSize = 13.sp)
+                    Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(modifier = Modifier.padding(start = 6.dp).size(12.dp).clip(CircleShape).background(sideColors[1]))
+                    Text(b.title.ifBlank { rel.title }, modifier = Modifier.padding(horizontal = 6.dp), fontSize = 13.sp)
+                }
+                OutlinedTextField(
+                    value = joint.gap, onValueChange = { commit(joint.copy(gap = it)) }, singleLine = true,
+                    label = { Text("الفارق الزمني بين الأحداث (مثلًا: 100 سنة)") },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LINK_COLORS.forEachIndexed { i, c ->
+                        Box(
+                            modifier = Modifier.padding(8.dp).size(26.dp).clip(CircleShape).background(c)
+                                .then(if (i == colorIdx) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
+                                .clickable { colorIdx = i },
+                        )
+                    }
+                    Text(
+                        if (moveMode) "تحريك ✓" else "تحريك",
+                        color = if (moveMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (moveMode) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.clickable { moveMode = !moveMode; if (moveMode) { linkMode = false; first = null } }.padding(10.dp),
+                    )
+                    Text(
+                        if (linkMode) "ربط ✓" else "ربط",
+                        color = if (linkMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.clickable { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }.padding(10.dp),
+                    )
+                    Text("ملاءمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { fitTick++ }.padding(10.dp))
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF5D4037)).clipToBounds()) {
+                        val areaW = constraints.maxWidth.toFloat()
+                        val areaH = constraints.maxHeight.toFloat()
+                        val fit = minOf(areaW / (900f * density), areaH / (1400f * density)).coerceAtLeast(0.05f)
+                        fun clampPan(p: Offset, sc: Float): Offset {
+                            val bw = 900f * density * sc
+                            val bh = 1400f * density * sc
+                            val x = if (bw <= areaW) (areaW - bw) / 2f else p.x.coerceIn(areaW - bw, 0f)
+                            val y = if (bh <= areaH) (areaH - bh) / 2f else p.y.coerceIn(areaH - bh, 0f)
+                            return Offset(x, y)
+                        }
+                        LaunchedEffect(fit, fitTick) {
+                            scale = fit
+                            pan = clampPan(Offset.Zero, fit)
+                        }
+                        val sc = if (scale == 0f) fit else scale
+                        val shownPan = if (scale == 0f) clampPan(Offset.Zero, fit) else pan
+                        Box(
+                            modifier = Modifier.matchParentSize().pointerInput(fit) {
+                                detectTransformGestures { centroid, panChange, zoom, _ ->
+                                    val s0 = if (scale == 0f) fit else scale
+                                    val s1 = (s0 * zoom).coerceIn(fit * 0.8f, 4f)
+                                    val moved = centroid - (centroid - pan) * (s1 / s0) + panChange
+                                    scale = s1
+                                    pan = clampPan(moved, s1)
+                                }
+                            },
+                        ) {
+                            Box(
+                                modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(900.dp, 1400.dp).graphicsLayer {
+                                    transformOrigin = TransformOrigin(0f, 0f)
+                                    scaleX = sc
+                                    scaleY = sc
+                                    translationX = shownPan.x
+                                    translationY = shownPan.y
+                                },
+                            ) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    fun draw(la: String, lb: String, color: Color, wdp: Float, label: String) {
+                                        val na = nodes.firstOrNull { it.id == la } ?: return
+                                        val nb = nodes.firstOrNull { it.id == lb } ?: return
+                                        val pa = posOf(na)
+                                        val pb = posOf(nb)
+                                        val sp = Offset((pa.x + 60f) * density, (pa.y + 6f) * density)
+                                        val ep = Offset((pb.x + 60f) * density, (pb.y + 6f) * density)
+                                        val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + 40f * density)
+                                        val path = Path().apply { moveTo(sp.x, sp.y); quadraticTo(mid.x, mid.y, ep.x, ep.y) }
+                                        drawPath(path, color, style = Stroke(width = wdp * density, cap = StrokeCap.Round))
+                                        if (label.isNotBlank()) {
+                                            val mx = 0.25f * sp.x + 0.5f * mid.x + 0.25f * ep.x
+                                            val my = 0.25f * sp.y + 0.5f * mid.y + 0.25f * ep.y
+                                            drawContext.canvas.nativeCanvas.drawText(label, mx, my - 4f * density, labelPaint)
+                                        }
+                                    }
+                                    // the strings that already exist between the two single boards: thin white
+                                    extLines.forEach { (x, y) -> draw(x, y, Color(0x99FFFFFF), 2f, "") }
+                                    joint.links.forEach { l ->
+                                        draw(l.a, l.b, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }, l.label)
+                                    }
+                                }
+                                Text(a.title.ifBlank { "المانجا دي" }, color = sideColors[0], fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
+                                    modifier = Modifier.absoluteOffset { IntOffset((20f * density).roundToInt(), (12f * density).roundToInt()) }.width(400.dp))
+                                Text(b.title.ifBlank { rel.title }, color = sideColors[1], fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
+                                    modifier = Modifier.absoluteOffset { IntOffset((470f * density).roundToInt(), (12f * density).roundToInt()) }.width(400.dp))
+                                nodes.forEach { n ->
+                                    val p = posOf(n)
+                                    val isNote = n.file == null
+                                    Box(
+                                        modifier = Modifier
+                                            .absoluteOffset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) }
+                                            .size(width = if (isNote) 140.dp else 120.dp, height = if (isNote) 100.dp else 120.dp)
+                                            .background(if (isNote) Color(0xFFFFF59D) else Color(0xFFFAFAFA))
+                                            .border(3.dp, sideColors[n.side])
+                                            .padding(5.dp)
+                                            .then(if (first == n.id) Modifier.border(3.dp, Color(0xFFFF5252)) else Modifier)
+                                            .pointerInput(n.id, linkMode, colorIdx, moveMode) {
+                                                detectTapGestures(onTap = {
+                                                    if (moveMode) {
+                                                        open = n.id
+                                                    } else if (!linkMode) {
+                                                        open = n.id
+                                                    } else {
+                                                        val f = first
+                                                        if (f == null) first = n.id
+                                                        else {
+                                                            if (f != n.id) {
+                                                                val cur = joint.links
+                                                                val same = cur.firstOrNull { (it.a == f && it.b == n.id) || (it.a == n.id && it.b == f) }
+                                                                val next = when {
+                                                                    same == null -> cur + RMangaInfo.Link(f, n.id, colorIdx)
+                                                                    same.color == colorIdx -> cur - same
+                                                                    else -> cur.map { if (it == same) it.copy(color = colorIdx) else it }
+                                                                }
+                                                                commit(joint.copy(links = next))
+                                                            }
+                                                            first = null
+                                                        }
+                                                    }
+                                                })
+                                            }
+                                            .pointerInput(n.id, moveMode) {
+                                                if (moveMode) {
+                                                    detectDragGestures(
+                                                        onDrag = { change, drag ->
+                                                            change.consume()
+                                                            val cur = posOf(n)
+                                                            pos[n.id] = Offset((cur.x + drag.x / density).coerceIn(0f, 760f), (cur.y + drag.y / density).coerceIn(0f, 1290f))
+                                                        },
+                                                        onDragEnd = { savePos() },
+                                                    )
+                                                }
+                                            },
+                                    ) {
+                                        if (n.file != null) Pic(File(if (n.side == 0) dirA else dirB, n.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
+                                        else Column {
+                                            Text(n.label, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                                            Text(n.text, color = Color(0xFF333333), fontSize = 11.sp, maxLines = 4)
+                                        }
+                                        Box(
+                                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-9).dp).size(14.dp).clip(CircleShape)
+                                                .background(Color(0xFFD32F2F)).border(1.dp, Color(0xFF8E0000), CircleShape),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // one pin opened
+    open?.let { id ->
+        val n = nodes.firstOrNull { it.id == id }
+        if (n == null) open = null else {
+            val mine = joint.links.filter { it.a == id || it.b == id }
+            AlertDialog(
+                onDismissRequest = { open = null },
+                title = { Text(n.label) },
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        Text(if (n.side == 0) a.title else b.title.ifBlank { rel.title }, color = sideColors[n.side], fontSize = 12.sp)
+                        if (n.file != null) Pic(File(if (n.side == 0) dirA else dirB, n.file), Modifier.fillMaxWidth().height(220.dp), 900, ContentScale.Fit)
+                        if (n.text.isNotBlank()) Text(n.text)
+                        if (mine.isNotEmpty()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            Text("مربوط بـ:", fontWeight = FontWeight.Bold)
+                        }
+                        mine.forEach { l ->
+                            val other = if (l.a == id) l.b else l.a
+                            Row(modifier = Modifier.fillMaxWidth().clickable { open = other }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)]))
+                                Text(labelOf(other) + if (l.label.isNotBlank()) "  (${l.label})" else "", modifier = Modifier.padding(start = 8.dp).weight(1f))
+                                Text("✎", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { editLink = l }.padding(8.dp))
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { open = null }) { Text("إغلاق") } },
+            )
+        }
+    }
+
+    // edit one joint string: a word on it, thickness, colour, or cut it
+    editLink?.let { l ->
+        var label by remember(l) { mutableStateOf(l.label) }
+        var width by remember(l) { mutableStateOf(l.width) }
+        var color by remember(l) { mutableStateOf(l.color) }
+        AlertDialog(
+            onDismissRequest = { editLink = null },
+            title = { Text(labelOf(l.a) + " — " + labelOf(l.b)) },
+            text = {
+                Column {
+                    OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("كلمة على الخيط (مثلًا: بعدها بـ 100 سنة)") })
+                    Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf(1 to "رفيع", 2 to "وسط", 3 to "سميك").forEach { (w, name) ->
+                            Text(
+                                name,
+                                color = if (width == w) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (width == w) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.clickable { width = w }.padding(6.dp),
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LINK_COLORS.forEachIndexed { i, c ->
+                            Box(
+                                modifier = Modifier.size(28.dp).clip(CircleShape).background(c)
+                                    .then(if (i == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
+                                    .clickable { color = i },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    commit(joint.copy(links = joint.links.map { if (it == l) it.copy(label = label.trim(), width = width, color = color) else it }))
+                    editLink = null
+                }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    commit(joint.copy(links = joint.links - l))
+                    editLink = null
+                }) { Text("قطع الخيط", color = MaterialTheme.colorScheme.error) }
+            },
+        )
+    }
+}
+
 /** A note written on a chapter: [number] is the chapter number (null when the chapter is no longer in the database). */
 private data class ChNote(val url: String, val name: String, val text: String, val number: Float?)
 
@@ -1303,7 +1623,7 @@ private fun CropDialog(dir: File, cap: RMangaInfo.Cap, onClose: () -> Unit, onDo
 
 private val LINK_COLORS = listOf(Color(0xFFD32F2F), Color(0xFF1976D2), Color(0xFF388E3C), Color(0xFFF9A825))
 
-private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "")
+private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "", val side: Int = 0)
 
 /**
  * The INVESTIGATION mode (owner 2 Dec): a cork board with every note, picture and map of this manga pinned on it. Drag them around;
@@ -1589,6 +1909,24 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         }
         }
     }
+
+    // joint investigation: pick one of the manga this one is tied to
+    if (jointAsk) {
+        AlertDialog(
+            onDismissRequest = { jointAsk = false },
+            title = { Text("تحقيق مشترك مع...") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (info.related.isEmpty()) Text("اربط المانجا دي بمانجا تانية الأول (أيقونة السلسلة في الشاشة دي)، وبعدين ترجع هنا.")
+                    info.related.forEach { r ->
+                        Text(r.title.ifBlank { "بدون اسم" }, modifier = Modifier.fillMaxWidth().clickable { jointAsk = false; jointWith = r }.padding(vertical = 12.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { jointAsk = false }) { Text("إلغاء") } },
+        )
+    }
+    jointWith?.let { r -> JointBoard(ctx, info, r) { jointWith = null } }
 
     // auto-arrange: tied pins stay together, in tidy rows; strings and notes are untouched
     if (arrangeAsk) {
@@ -1971,6 +2309,36 @@ object RMangaInfo {
         val root = File(context.filesDir, "r_info")
         return (root.listFiles() ?: emptyArray()).filter { it.isDirectory && it.path != except.path }
             .map { load(it) }.filter { it.url.isNotBlank() }
+    }
+
+    /** The joint investigation board of two tied manga: the places of the pins of BOTH, the strings between any of them, the time gap. Pin ids are `<manga key>|<pin id>`. */
+    data class Joint(val pos: Map<String, Pair<Float, Float>> = emptyMap(), val links: List<Link> = emptyList(), val gap: String = "")
+
+    fun jointFile(context: Context, a: Info, b: Rel): File {
+        val names = listOf(key(a.source, a.url), key(b.source, b.url)).sorted()
+        return File(context.filesDir, "r_info/_joint/${names[0]}__${names[1]}.json")
+    }
+
+    fun loadJoint(f: File): Joint = runCatching {
+        val o = JSONObject(f.readText())
+        val pos = HashMap<String, Pair<Float, Float>>()
+        o.optJSONObject("pos")?.let { po -> po.keys().forEach { k -> po.optJSONArray(k)?.let { pos[k] = it.optDouble(0).toFloat() to it.optDouble(1).toFloat() } } }
+        val links = mutableListOf<Link>()
+        o.optJSONArray("links")?.let { la ->
+            for (i in 0 until la.length()) la.optJSONArray(i)?.let { links += Link(it.optString(0), it.optString(1), it.optInt(2, 0), it.optString(3, ""), it.optInt(4, 1)) }
+        }
+        Joint(pos, links, o.optString("gap"))
+    }.getOrDefault(Joint())
+
+    fun saveJoint(f: File, j: Joint) {
+        runCatching {
+            f.parentFile?.mkdirs()
+            val o = JSONObject()
+            o.put("gap", j.gap)
+            o.put("pos", JSONObject().apply { j.pos.forEach { (k, v) -> put(k, JSONArray().put(v.first.toDouble()).put(v.second.toDouble())) } })
+            o.put("links", JSONArray().apply { j.links.forEach { put(JSONArray().put(it.a).put(it.b).put(it.color).put(it.label).put(it.width)) } })
+            f.writeText(o.toString())
+        }
     }
 
     fun decode(file: File, max: Int): android.graphics.Bitmap? = runCatching {
