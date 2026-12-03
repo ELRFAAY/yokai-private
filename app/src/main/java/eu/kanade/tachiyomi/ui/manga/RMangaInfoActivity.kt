@@ -183,6 +183,19 @@ class RMangaInfoActivity : AppCompatActivity() {
                     }
                 }
             }
+            // owner 3 Dec: import a zip made by "نسخة ⓘ كاملة" (merged into what is here, nothing is replaced)
+            val zipPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                if (uri == null) return@rememberLauncherForActivityResult
+                val merged = runCatching {
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+                    RMangaInfo.importMerge(dir, bytes)
+                }.getOrNull()
+                if (merged == null) android.widget.Toast.makeText(this@RMangaInfoActivity, "الملف ده مش نسخة ⓘ صالحة", android.widget.Toast.LENGTH_LONG).show()
+                else {
+                    info = merged.copy(title = title, source = source, url = url)
+                    android.widget.Toast.makeText(this@RMangaInfoActivity, "تم الدمج", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
             // the notes written on chapters (reader's 3-dot menu > chapter note): (chapter url, chapter name, text)
             var chNotes by remember { mutableStateOf(emptyList<ChNote>()) }
             LaunchedEffect(Unit) { chNotes = withContext(Dispatchers.IO) { loadChapterNotes(source, url) } }
@@ -213,6 +226,8 @@ class RMangaInfoActivity : AppCompatActivity() {
                                         DropdownMenuItem(text = { Text("عرض التحقيق كامل / نصّ الشاشة") }, onClick = { headMenu = false; boardFull = true })
                                         DropdownMenuItem(text = { Text("تصدير PDF (مشاركة)") }, onClick = { headMenu = false; sharePdf(dir, title, info, chNotes) })
                                         DropdownMenuItem(text = { Text("تصدير كملف نصي (مشاركة)") }, onClick = { headMenu = false; shareText(title, info, chNotes) })
+                                        DropdownMenuItem(text = { Text("نسخة ⓘ كاملة (ملف zip)") }, onClick = { headMenu = false; shareZip(dir, title) })
+                                        DropdownMenuItem(text = { Text("استيراد نسخة ⓘ (دمج)") }, onClick = { headMenu = false; zipPicker.launch("*/*") })
                                         if (info.banner.isNotBlank()) DropdownMenuItem(text = { Text("إزالة البانر") }, onClick = { headMenu = false; File(dir, info.banner).delete(); update(info.copy(banner = "")) })
                                         if (info.avatar.isNotBlank()) DropdownMenuItem(text = { Text("إزالة صورة المانجا") }, onClick = { headMenu = false; File(dir, info.avatar).delete(); update(info.copy(avatar = "")) })
                                     }
@@ -340,6 +355,21 @@ class RMangaInfoActivity : AppCompatActivity() {
         }
     }
 
+    /** The whole info folder of this manga as one zip, handed to the share sheet (can be imported on another phone). */
+    private fun shareZip(dir: File, title: String) {
+        runCatching {
+            val safe = title.filter { it.isLetterOrDigit() || it == ' ' }.trim().ifBlank { "manga" }.take(40)
+            val f = File(cacheDir, "$safe - info.zip")
+            f.writeBytes(RMangaInfo.zipFor(dir))
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, f.getUriCompat(this@RMangaInfoActivity))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, title))
+        }
+    }
+
     /** Everything of this manga as a PDF (banner, picture and name first), handed to the share sheet. */
     private fun sharePdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: List<ChNote>) {
         android.widget.Toast.makeText(this, "جاري تجهيز الـ PDF...", android.widget.Toast.LENGTH_SHORT).show()
@@ -404,7 +434,9 @@ private fun exportText(title: String, info: RMangaInfo.Info, chNotes: List<ChNot
         entries.forEach { e ->
             sb.append(if (e.pinned) "📌 " else "").append(typeLabel(e.type)).append(" - ").append(e.title.ifBlank { "بدون عنوان" })
             if (e.chapter.isNotBlank()) sb.append("  (فصل ").append(e.chapter).append(")")
-            sb.append("\n").append(e.text).append("\n\n")
+            sb.append("\n").append(e.text).append("\n")
+            if (e.pics.isNotEmpty()) sb.append("🖼 ").append(e.pics.size).append(" صورة مرفقة\n")
+            sb.append("\n")
         }
     }
     if (chNotes.isNotEmpty()) {
@@ -434,7 +466,7 @@ private fun exportText(title: String, info: RMangaInfo.Info, chNotes: List<ChNot
 private fun buildNodes(info: RMangaInfo.Info, chNotes: List<ChNote>): List<Node> {
         val all = ArrayList<Node>()
         fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
-        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size), it.type)) }
+        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size), it.type, pic = it.pics.firstOrNull())) }
         info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size), "img")) }
         info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size), "map")) }
         // the notes written on chapters are pins too
@@ -521,12 +553,20 @@ private fun renderBoard(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>)
             val iw = (w - 2 * pad).toInt()
             c.save()
             c.translate(l + pad, t + pad)
+            val npic = n.pic
+            if (npic != null) {
+                decodeScaled(File(dir, npic), 300)?.let { b ->
+                    drawCrop(c, b, android.graphics.RectF(0f, 0f, iw.toFloat(), 40f * s), picPaint)
+                    b.recycle()
+                }
+                c.translate(0f, 42f * s)
+            }
             val head = android.text.StaticLayout.Builder.obtain(n.label, 0, n.label.length, titlePaint, iw)
                 .setMaxLines(1).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
             head.draw(c)
             c.translate(0f, head.height.toFloat())
             android.text.StaticLayout.Builder.obtain(n.text, 0, n.text.length, bodyPaint, iw)
-                .setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END).build().draw(c)
+                .setMaxLines(if (n.pic != null) 2 else 4).setEllipsize(android.text.TextUtils.TruncateAt.END).build().draw(c)
             c.restore()
         }
         c.drawCircle(l + w / 2f, t - 2f * s, 7f * s, dot)
@@ -648,6 +688,7 @@ private fun buildPdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: L
                 (if (e.chapter.isNotBlank()) "  (فصل ${e.chapter})" else "")
             text(head, 13f, true, 0xFF000000.toInt())
             text(e.text, 12f, false, 0xFF333333.toInt())
+            e.pics.forEach { image(File(dir, it), 240f) }
             y += 4f
         }
     }
@@ -1422,6 +1463,12 @@ private fun AddTile(icon: ImageVector, label: String, modifier: Modifier = Modif
 /** Page 1: any number of information entries (a title and a text each): power system, characters, timeline... */
 private val ENTRY_TYPES = listOf("" to "📄 عام", "char" to "👤 شخصية", "power" to "⚡ قوة", "place" to "📍 مكان", "event" to "📅 حدث")
 
+private class TLItem(val num: Float?, val label: String, val title: String, val text: String, val id: String?, val note: String?, val type: String)
+
+private fun typeColor(t: String) = Color(
+    when (t) { "char" -> 0xFF42A5F5; "power" -> 0xFFFFB300; "place" -> 0xFF66BB6A; "event" -> 0xFFEF5350; "ch" -> 0xFF29B6F6; else -> 0xFF9E9E9E },
+)
+
 private fun typeLabel(t: String) = ENTRY_TYPES.firstOrNull { it.first == t }?.second ?: ENTRY_TYPES[0].second
 
 /**
@@ -1447,11 +1494,21 @@ private fun EntriesPage(
     var editingId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf<String?>(null) } // null = all types
+    var chapterFilter by remember { mutableStateOf<String?>(null) } // owner 3 Dec: "الفصول ▾"
+    var chMenu by remember { mutableStateOf(false) }
+    var timeline by remember { mutableStateOf(false) }
     val q = query.trim()
+    val chapterOpts = (entries.map { it.chapter.trim() } + chNotes.mapNotNull { n -> n.number?.let { fmtChapterNumber(it) } })
+        .filter { it.isNotBlank() }.distinct().sortedBy { it.toFloatOrNull() ?: Float.MAX_VALUE }
     val shown = entries
-        .filter { (filter == null || it.type == filter) && (q.isEmpty() || it.title.contains(q, true) || it.text.contains(q, true)) }
+        .filter {
+            (filter == null || it.type == filter) && (chapterFilter == null || it.chapter.trim() == chapterFilter) &&
+                (q.isEmpty() || it.title.contains(q, true) || it.text.contains(q, true) || typeLabel(it.type).contains(q, true) || it.chapter.trim() == q)
+        }
         .sortedByDescending { it.pinned } // stable: pinned first, the rest keep their order
-    val notesShown = chNotes.filter { filter == null && (q.isEmpty() || it.name.contains(q, true) || it.text.contains(q, true) || (it.number?.let { n -> fmtChapterNumber(n) == q } == true)) }
+    // one search over everything: the matching pictures and maps (by their name) show up too
+    val picsShown = if (q.isEmpty() || filter != null || chapterFilter != null) emptyList() else gallery.filter { it.title.contains(q, true) }
+    val notesShown = chNotes.filter { (chapterFilter == null || it.number?.let { n -> fmtChapterNumber(n) } == chapterFilter) && filter == null && (q.isEmpty() || it.name.contains(q, true) || it.text.contains(q, true) || (it.number?.let { n -> fmtChapterNumber(n) == q } == true)) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(2), contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize(),
@@ -1475,21 +1532,79 @@ private fun EntriesPage(
                             .clickable { filter = t }.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
+                if (chapterOpts.isNotEmpty()) {
+                    Box {
+                        val on = chapterFilter != null
+                        Text(
+                            if (on) "فصل $chapterFilter ▾" else "الفصول ▾", fontSize = 13.sp,
+                            color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { chMenu = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                        DropdownMenu(expanded = chMenu, onDismissRequest = { chMenu = false }) {
+                            DropdownMenuItem(text = { Text("كل الفصول") }, onClick = { chMenu = false; chapterFilter = null })
+                            chapterOpts.forEach { c -> DropdownMenuItem(text = { Text("فصل $c") }, onClick = { chMenu = false; chapterFilter = c }) }
+                        }
+                    }
+                }
+                Text(
+                    "🕒 خط زمني", fontSize = 13.sp,
+                    color = if (timeline) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (timeline) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { timeline = !timeline }.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
             }
         }
-        item {
+        if (picsShown.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text("🖼 صور وخرائط مطابقة (${picsShown.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        picsShown.forEach { c ->
+                            Column(modifier = Modifier.width(90.dp)) {
+                                Pic(File(dir, c.file), Modifier.size(90.dp).clip(MaterialTheme.shapes.small), 300, ContentScale.Crop)
+                                Text(c.title, fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (timeline) {
+            // entries and chapter notes in the order of their chapters; the ones without a chapter go last
+            val tl = (shown.map { TLItem(it.chapter.trim().toFloatOrNull(), it.chapter.trim(), it.title.ifBlank { "بدون عنوان" }, it.text, it.id, null, it.type) } +
+                notesShown.map { TLItem(it.number, it.number?.let { n -> fmtChapterNumber(n) }.orEmpty(), it.name, it.text, null, it.url, "ch") })
+                .sortedBy { it.num ?: Float.MAX_VALUE }
+            itemsIndexed(tl, span = { _, _ -> GridItemSpan(maxLineSpan) }) { _, t ->
+                Row(modifier = Modifier.fillMaxWidth().clickable { if (t.id != null) editingId = t.id else editingNote = t.note }, verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.width(54.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (t.label.isBlank()) "—" else "فصل ${t.label}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Box(modifier = Modifier.padding(top = 4.dp).size(10.dp).clip(CircleShape).background(typeColor(t.type)))
+                        Box(modifier = Modifier.width(2.dp).height(34.dp).background(MaterialTheme.colorScheme.surfaceVariant))
+                    }
+                    Column(modifier = Modifier.weight(1f).padding(bottom = 10.dp)) {
+                        Text(t.title, fontWeight = FontWeight.Bold)
+                        if (t.text.isNotBlank()) Text(t.text, fontSize = 12.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        if (!timeline) item {
             AddTile(Icons.Outlined.NoteAdd, "معلومة جديدة", Modifier.fillMaxWidth().aspectRatio(1.15f)) {
                 val fresh = RMangaInfo.Entry("", "", type = filter ?: "")
                 onChange(listOf(fresh) + entries)
                 editingId = fresh.id
             }
         }
-        itemsIndexed(shown, key = { _, e -> e.id }) { _, e ->
+        if (!timeline) itemsIndexed(shown, key = { _, e -> e.id }) { _, e ->
             Surface(
                 shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth().clickable { editingId = e.id },
             ) {
                 Column {
+                    Box(modifier = Modifier.fillMaxWidth().height(4.dp).background(typeColor(e.type))) // the colour of the type
                     Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.15f)) {
                         if (e.pics.isNotEmpty()) {
                             Pic(File(dir, e.pics[0]), Modifier.fillMaxSize(), 600, ContentScale.Crop)
@@ -1521,7 +1636,7 @@ private fun EntriesPage(
                 }
             }
         }
-        if (notesShown.isNotEmpty()) {
+        if (notesShown.isNotEmpty() && !timeline) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text("📝 ملاحظات الفصول (${notesShown.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
             }
@@ -1916,7 +2031,7 @@ private fun CropDialog(dir: File, cap: RMangaInfo.Cap, onClose: () -> Unit, onDo
 
 private val LINK_COLORS = listOf(Color(0xFFD32F2F), Color(0xFF1976D2), Color(0xFF388E3C), Color(0xFFF9A825))
 
-private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "", val side: Int = 0)
+private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "", val side: Int = 0, val pic: String? = null)
 
 /**
  * The INVESTIGATION mode (owner 2 Dec): a cork board with every note, picture and map of this manga pinned on it. Drag them around;
@@ -2198,8 +2313,10 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                     ) {
                         if (n.file != null) Pic(File(dir, n.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
                         else Column {
+                            // owner 3 Dec: the note's first picture shows on its pin
+                            if (n.pic != null) Pic(File(dir, n.pic), Modifier.fillMaxWidth().height(50.dp), 300, ContentScale.Crop)
                             Text(n.label, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-                            Text(n.text, color = Color(0xFF333333), fontSize = 11.sp, maxLines = 4)
+                            Text(n.text, color = Color(0xFF333333), fontSize = 11.sp, maxLines = if (n.pic != null) 2 else 4)
                         }
                         if (hasExt) Text("↗", color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd))
                         if (n.type == "char" || n.type == "power" || n.type == "place" || n.type == "event") {
@@ -2285,6 +2402,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 text = {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         if (n.file != null) Pic(File(dir, n.file), Modifier.fillMaxWidth().height(220.dp), 900, ContentScale.Fit)
+                        info.entries.firstOrNull { it.id == id }?.pics?.forEach { Pic(File(dir, it), Modifier.fillMaxWidth().height(200.dp).padding(bottom = 6.dp), 900, ContentScale.Fit) }
                         if (n.text.isNotBlank()) Text(n.text)
                         if (mine.isNotEmpty() || exts.isNotEmpty()) {
                             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -2667,6 +2785,36 @@ object RMangaInfo {
             }
         }
         return out.toByteArray()
+    }
+
+    /** Merges a zip made by [zipFor] into [dir]: new notes / pictures / strings are added, nothing that is already here is replaced. */
+    fun importMerge(dir: File, bytes: ByteArray): Info? {
+        val tmp = File(dir.parentFile, "tmp_import_" + System.currentTimeMillis())
+        return try {
+            unzipInto(tmp, bytes)
+            if (!File(tmp, "info.json").exists()) return null
+            val inc = load(tmp)
+            val cur = load(dir)
+            dir.mkdirs()
+            tmp.listFiles()?.filter { it.isFile && it.name != "info.json" && !File(dir, it.name).exists() }?.forEach { it.copyTo(File(dir, it.name)) }
+            val merged = cur.copy(
+                banner = cur.banner.ifBlank { inc.banner },
+                avatar = cur.avatar.ifBlank { inc.avatar },
+                entries = cur.entries + inc.entries.filter { e -> cur.entries.none { it.id == e.id } },
+                maps = cur.maps + inc.maps.filter { c -> cur.maps.none { it.file == c.file } },
+                images = cur.images + inc.images.filter { c -> cur.images.none { it.file == c.file } },
+                links = cur.links + inc.links.filter { l -> cur.links.none { it == l } },
+                ext = cur.ext + inc.ext.filter { x -> cur.ext.none { it == x } },
+                cpos = inc.cpos + cur.cpos,
+                related = cur.related + inc.related.filter { r -> cur.related.none { it.url == r.url && it.source == r.source } },
+            )
+            save(dir, merged)
+            merged
+        } catch (e: Exception) {
+            null
+        } finally {
+            tmp.deleteRecursively()
+        }
     }
 
     fun unzipInto(dir: File, bytes: ByteArray) {
