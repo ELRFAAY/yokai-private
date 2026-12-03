@@ -186,6 +186,8 @@ class RMangaInfoActivity : AppCompatActivity() {
             var chNotes by remember { mutableStateOf(emptyList<ChNote>()) }
             LaunchedEffect(Unit) { chNotes = withContext(Dispatchers.IO) { loadChapterNotes(source, url) } }
             val pager = rememberPagerState(pageCount = { 4 })
+            var boardFull by remember { mutableStateOf(false) } // owner 3 Dec: the investigation board full screen / split
+            var boardRatio by remember { mutableStateOf(1f) }
             val scope = rememberCoroutineScope()
             var headMenu by remember { mutableStateOf(false) }
             var showLink by remember { mutableStateOf(false) }
@@ -207,6 +209,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     DropdownMenu(expanded = headMenu, onDismissRequest = { headMenu = false }) {
                                         DropdownMenuItem(text = { Text(if (info.banner.isBlank()) "إضافة بانر" else "تغيير البانر") }, onClick = { headMenu = false; target = "banner"; picker.launch("image/*") })
                                         DropdownMenuItem(text = { Text(if (info.avatar.isBlank()) "إضافة صورة المانجا" else "تغيير صورة المانجا") }, onClick = { headMenu = false; target = "avatar"; picker.launch("image/*") })
+                                        DropdownMenuItem(text = { Text("عرض التحقيق كامل / نصّ الشاشة") }, onClick = { headMenu = false; boardFull = true })
                                         DropdownMenuItem(text = { Text("تصدير PDF (مشاركة)") }, onClick = { headMenu = false; sharePdf(dir, title, info, chNotes) })
                                         DropdownMenuItem(text = { Text("تصدير كملف نصي (مشاركة)") }, onClick = { headMenu = false; shareText(title, info, chNotes) })
                                         if (info.banner.isNotBlank()) DropdownMenuItem(text = { Text("إزالة البانر") }, onClick = { headMenu = false; File(dir, info.banner).delete(); update(info.copy(banner = "")) })
@@ -269,6 +272,45 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     onAdd = { target = "images"; picker.launch("image/*") },
                                     onLinks = { update(info.copy(links = it)) },
                                 ) { update(info.copy(images = it)) }
+                            }
+                        }
+                        if (boardFull) {
+                            // owner 3 Dec: the investigation board over the WHOLE screen or only a part of it (1/4, 1/2, 3/4), the information list takes the rest
+                            androidx.compose.ui.window.Dialog(
+                                onDismissRequest = { boardFull = false },
+                                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+                            ) {
+                                androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                                    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            listOf(0.25f to "¼", 0.5f to "½", 0.75f to "¾", 1f to "كامل").forEach { (r, l) ->
+                                                Text(
+                                                    l,
+                                                    color = if (boardRatio == r) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    fontWeight = if (boardRatio == r) FontWeight.Bold else FontWeight.Normal,
+                                                    modifier = Modifier.clickable { boardRatio = r }.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                )
+                                            }
+                                            Spacer(Modifier.weight(1f))
+                                            Text("إغلاق ✕", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { boardFull = false }.padding(12.dp))
+                                        }
+                                        Box(modifier = Modifier.weight(boardRatio).fillMaxWidth()) { InvestigationPage(dir, info, chNotes) { update(it) } }
+                                        if (boardRatio < 1f) {
+                                            HorizontalDivider()
+                                            Box(modifier = Modifier.weight(1f - boardRatio).fillMaxWidth()) {
+                                                EntriesPage(
+                                                    dir, info.entries, chNotes,
+                                                    onAddPics = { id -> target = "entry:$id"; picker.launch("image/*") },
+                                                    onOpenChapter = { num -> openChapter(source, url, num) },
+                                                    onEditNote = { cu, text ->
+                                                        eu.kanade.tachiyomi.util.RChapterNotes.set(source, url, cu, text)
+                                                        chNotes = chNotes.mapNotNull { n -> if (n.url != cu) n else if (text.isBlank()) null else n.copy(text = text) }
+                                                    },
+                                                ) { update(info.copy(entries = it)) }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
