@@ -260,7 +260,7 @@ class MangaDetailsController :
         }
         setPaletteColor()
         adapter?.fastScroller = binding.fastScroller
-        binding.fastScroller.reversed = preferences.rReverseChapterScroll().get() // R
+        binding.fastScroller.reversed = presenter.preferences.rReverseChapterScroll().get() // R
         binding.fastScroller.addOnScrollStateChangeListener {
             activityBinding?.appBar?.y = 0f
         }
