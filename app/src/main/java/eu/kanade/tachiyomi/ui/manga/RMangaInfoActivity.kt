@@ -61,7 +61,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -1104,7 +1106,7 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                             )
                         }
                     }
-                    Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         LINK_COLORS.forEachIndexed { i, c ->
                             Box(
                                 modifier = Modifier.size(28.dp).clip(CircleShape).background(c)
@@ -2042,7 +2044,15 @@ private fun CropDialog(dir: File, cap: RMangaInfo.Cap, onClose: () -> Unit, onDo
     }
 }
 
-private val LINK_COLORS = listOf(Color(0xFFD32F2F), Color(0xFF1976D2), Color(0xFF388E3C), Color(0xFFF9A825))
+// The colour of a string is saved as an INDEX into this list: only ever add colours at the END.
+private val LINK_COLORS = listOf(
+    Color(0xFFD32F2F), Color(0xFF1976D2), Color(0xFF388E3C), Color(0xFFF9A825),
+    Color(0xFF00ACC1), Color(0xFF7B1FA2), Color(0xFFEC407A), Color(0xFFEF6C00),
+    Color(0xFFAEEA00), Color(0xFFFAFAFA), Color(0xFF212121), Color(0xFF283593),
+    Color(0xFF69F0AE), Color(0xFF18FFFF), Color(0xFFD500F9), Color(0xFFFFD600),
+    Color(0xFFFF7043), Color(0xFF40C4FF), Color(0xFF880E4F), Color(0xFF827717),
+    Color(0xFFB0BEC5),
+)
 
 private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "", val side: Int = 0, val pic: String? = null)
 
@@ -2110,6 +2120,12 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
     }
     val ctxTip = androidx.compose.ui.platform.LocalContext.current
     var colorIdx by remember { mutableStateOf(0) }
+    var colorsOpen by remember { mutableStateOf(true) } // the colour dots can be hidden with the palette button
+    var filterColor by remember { mutableStateOf<Int?>(null) } // show this colour's strings, the others fade or stay
+    var filterFade by remember { mutableStateOf(true) } // true: the others fade; false: the chosen colour is made to stand out
+    var colorFilterAsk by remember { mutableStateOf(false) }
+    // the pins at the ends of the chosen colour's strings: strings of other colours that touch them stay a bit visible
+    val hotPins: Set<String> = filterColor?.let { fc -> info.links.filter { it.color == fc }.flatMap { listOf(it.a, it.b) }.toSet() } ?: emptySet()
     var first by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     var full by remember { mutableStateOf(false) }
@@ -2121,6 +2137,10 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         if (!barsHidden) {
             Column(modifier = Modifier.pointerInput(Unit) { detectVerticalDragGestures { _, dy -> if (dy < -6f) barsHidden = true } }) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // the palette button shows / hides the colour dots (hidden, they take no room and only the chosen colour shows)
+            ToolIcon(Icons.Outlined.Palette, "الألوان", "يظهر ويخفي ألوان الخيوط", active = colorsOpen) { colorsOpen = !colorsOpen }
+            if (colorsOpen) {
+                Row(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             LINK_COLORS.forEachIndexed { i, c ->
                 Box(
                     modifier = Modifier.padding(end = 8.dp).size(24.dp).clip(CircleShape).background(c)
@@ -2128,7 +2148,12 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                         .combinedClickable(onClick = { colorIdx = i }, onLongClick = { android.widget.Toast.makeText(ctxTip, "لون الخيط: اختار اللون قبل ما تربط دبوسين", android.widget.Toast.LENGTH_LONG).show() }),
                 )
             }
-            Spacer(Modifier.weight(1f))
+                }
+            } else {
+                Box(modifier = Modifier.padding(start = 8.dp).size(24.dp).clip(CircleShape).background(LINK_COLORS[colorIdx.coerceIn(0, LINK_COLORS.size - 1)]))
+                Spacer(Modifier.weight(1f))
+            }
+            ToolIcon(Icons.Outlined.FilterAlt, "فلتر الألوان", "اعرض لون واحد بس والباقي يبهت، أو خلّيه يبرز", active = filterColor != null) { colorFilterAsk = true }
             ToolIcon(Icons.Outlined.OpenWith, "تحريك", "اسحب الدبابيس وحرّكها على اللوحة", active = moveMode) { moveMode = !moveMode; selected.clear(); if (moveMode) { linkMode = false; first = null } }
             ToolIcon(Icons.Outlined.Link, "ربط", "اختار لون وبعدها اضغط دبوسين عشان تربطهم بخيط (ضغط تاني عليهم يقطع الخيط)", active = linkMode) { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }
         }
@@ -2239,13 +2264,23 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             val ep = Offset((pb.x + 60f) * density, (pb.y + 6f) * density)
                             val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + sagOf(infoNow.value.links, l) * density)
                             val path = Path().apply { moveTo(sp.x, sp.y); quadraticTo(mid.x, mid.y, ep.x, ep.y) }
-                            val wdp = when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }
-                            drawPath(path, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], style = Stroke(width = wdp * density, cap = StrokeCap.Round))
+                            val fc = filterColor
+                            val isHot = fc != null && l.color == fc
+                            val isRelated = fc != null && !isHot && (l.a in hotPins || l.b in hotPins)
+                            val strength = when {
+                                fc == null || isHot -> 1f
+                                isRelated -> if (filterFade) 0.55f else 0.8f // tied to the chosen colour: faint but clearer than the rest
+                                else -> if (filterFade) 0.14f else 0.5f
+                            }
+                            val wdp = when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f } * (if (isHot && !filterFade) 1.7f else 1f)
+                            drawPath(path, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)].copy(alpha = strength), style = Stroke(width = wdp * density, cap = StrokeCap.Round))
                             if (l.label.isNotBlank()) {
                                 // the middle of the curve
                                 val mx = 0.25f * sp.x + 0.5f * mid.x + 0.25f * ep.x
                                 val my = 0.25f * sp.y + 0.5f * mid.y + 0.25f * ep.y
+                                labelPaint.alpha = (strength * 255f).toInt()
                                 drawContext.canvas.nativeCanvas.drawText(l.label, mx, my - 4f * density, labelPaint)
+                                labelPaint.alpha = 255
                             }
                         }
                     }
@@ -2255,7 +2290,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                     val marked = first == n.id
                     val q = query.trim()
                     val matches = q.isNotEmpty() && (n.label.contains(q, true) || n.text.contains(q, true))
-                    val dim = (typeFilter != null && n.type != typeFilter) || (q.isNotEmpty() && !matches)
+                    val dim = (typeFilter != null && n.type != typeFilter) || (q.isNotEmpty() && !matches) || (filterColor != null && filterFade && n.id !in hotPins)
                     val isNote = n.file == null
                     val hasExt = info.ext.any { it.node == n.id }
                     Box(
@@ -2352,6 +2387,54 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         )
     }
     jointWith?.let { r -> JointBoard(ctx, info, r) { jointWith = null } }
+
+    // colour filter of the strings
+    if (colorFilterAsk) {
+        AlertDialog(
+            onDismissRequest = { colorFilterAsk = false },
+            title = { Text("فلتر ألوان الخيوط") },
+            text = {
+                Column {
+                    Text("اختار لون:", fontWeight = FontWeight.Bold)
+                    Row(modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "الكل",
+                            color = if (filterColor == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (filterColor == null) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.clickable { filterColor = null }.padding(8.dp),
+                        )
+                        LINK_COLORS.forEachIndexed { i, c ->
+                            Box(
+                                modifier = Modifier.size(30.dp).clip(CircleShape).background(c)
+                                    .then(if (filterColor == i) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
+                                    .clickable { filterColor = i },
+                            )
+                        }
+                    }
+                    Text("الباقي:", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+                    Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                            "يبهت",
+                            color = if (filterFade) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (filterFade) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.clickable { filterFade = true }.padding(8.dp),
+                        )
+                        Text(
+                            "يفضل ظاهر واللون المختار يبرز",
+                            color = if (!filterFade) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (!filterFade) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.clickable { filterFade = false }.padding(8.dp),
+                        )
+                    }
+                    Text(
+                        "الخيوط اللي من لون تاني ومربوطة بنفس دبابيس اللون المختار بتفضل باينة خافتة، وأوضح من الباقي.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { colorFilterAsk = false }) { Text("تمام") } },
+        )
+    }
 
     // auto-arrange: tied pins stay together, in tidy rows; strings and notes are untouched
     if (arrangeAsk) {
@@ -2455,7 +2538,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             )
                         }
                     }
-                    Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         LINK_COLORS.forEachIndexed { i, c ->
                             Box(
                                 modifier = Modifier.size(28.dp).clip(CircleShape).background(c)
