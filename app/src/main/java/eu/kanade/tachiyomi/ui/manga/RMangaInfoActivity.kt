@@ -810,7 +810,7 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
     fun labelOf(id: String): String = nodes.firstOrNull { it.id == id }?.label ?: "—"
     // the strings already made between the pins of these two manga from the single boards
     val extLines = remember(a, rel) {
-        a.ext.filter { it.source == rel.source && it.url == rel.url }.map { (keyA + "|" + it.node) to (keyB + "|" + it.otherNode) }
+        a.ext.filter { it.source == rel.source && it.url == rel.url }.map { Triple(keyA + "|" + it.node, keyB + "|" + it.otherNode, it.color) }
     }
 
     var moveMode by remember { mutableStateOf(false) }
@@ -930,7 +930,7 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                                         }
                                     }
                                     // the strings that already exist between the two single boards: thin white
-                                    extLines.forEach { (x, y) -> draw(x, y, Color(0x99FFFFFF), 2f, "") }
+                                    extLines.forEach { (x, y, c) -> draw(x, y, LINK_COLORS[c.coerceIn(0, LINK_COLORS.size - 1)].copy(alpha = 0.75f), 3f, "") }
                                     joint.links.forEach { l ->
                                         draw(l.a, l.b, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }, l.label)
                                     }
@@ -2282,10 +2282,10 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                                 olabel,
                                 modifier = Modifier.fillMaxWidth().clickable {
                                     val me = infoNow.value
-                                    update(me.copy(ext = me.ext + RMangaInfo.Ext(id, pk.source, pk.url, pk.title, oid, olabel)))
+                                    update(me.copy(ext = me.ext + RMangaInfo.Ext(id, pk.source, pk.url, pk.title, oid, olabel, colorIdx)))
                                     val otherDir = RMangaInfo.dir(ctx, pk.source, pk.url)
                                     val oi = RMangaInfo.load(otherDir)
-                                    RMangaInfo.save(otherDir, oi.copy(ext = oi.ext + RMangaInfo.Ext(oid, me.source, me.url, me.title, id, labelOf(id))))
+                                    RMangaInfo.save(otherDir, oi.copy(ext = oi.ext + RMangaInfo.Ext(oid, me.source, me.url, me.title, id, labelOf(id), colorIdx)))
                                     crossFor = null
                                 }.padding(vertical = 10.dp),
                             )
@@ -2331,10 +2331,10 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             }
                         }
                         itemsIndexed(info.ext) { _, x ->
-                            Text(
-                                "${labelOf(x.node)}  ↗  ${x.title} · ${x.label}", color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clickable { RMangaInfoActivity.open(ctx, x.source, x.url, x.title) }.padding(vertical = 4.dp),
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { RMangaInfoActivity.open(ctx, x.source, x.url, x.title) }.padding(vertical = 4.dp)) {
+                                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(LINK_COLORS[x.color.coerceIn(0, LINK_COLORS.size - 1)]))
+                                Text("${labelOf(x.node)}  ↗  ${x.title} · ${x.label}", modifier = Modifier.padding(start = 8.dp))
+                            }
                         }
                     }
                 }
@@ -2417,7 +2417,7 @@ object RMangaInfo {
     data class Link(val a: String, val b: String, val color: Int = 0, val label: String = "", val width: Int = 1)
 
     /** A string from a node here to a node of ANOTHER manga's board. */
-    data class Ext(val node: String, val source: Long, val url: String, val title: String, val otherNode: String, val label: String)
+    data class Ext(val node: String, val source: Long, val url: String, val title: String, val otherNode: String, val label: String, val color: Int = 0)
     data class Info(
         val banner: String = "",
         val avatar: String = "",
@@ -2474,7 +2474,7 @@ object RMangaInfo {
         val ext = mutableListOf<Ext>()
         val xa = o.optJSONArray("ext")
         if (xa != null) for (i in 0 until xa.length()) xa.optJSONObject(i)?.let {
-            ext += Ext(it.optString("node"), it.optLong("source"), it.optString("url"), it.optString("title"), it.optString("otherNode"), it.optString("label"))
+            ext += Ext(it.optString("node"), it.optLong("source"), it.optString("url"), it.optString("title"), it.optString("otherNode"), it.optString("label"), it.optInt("color", 0))
         }
         val related = mutableListOf<Rel>()
         o.optJSONArray("related")?.let { ra -> for (i in 0 until ra.length()) ra.optJSONObject(i)?.let { related += Rel(it.optLong("source"), it.optString("url"), it.optString("title")) } }
@@ -2496,7 +2496,7 @@ object RMangaInfo {
             o.put("url", info.url)
             o.put("entries", JSONArray().apply { info.entries.forEach { put(JSONObject().put("title", it.title).put("text", it.text).put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("type", it.type).put("pinned", it.pinned).put("chapter", it.chapter).put("pics", JSONArray(it.pics))) } })
             o.put("ext", JSONArray().apply {
-                info.ext.forEach { put(JSONObject().put("node", it.node).put("source", it.source).put("url", it.url).put("title", it.title).put("otherNode", it.otherNode).put("label", it.label)) }
+                info.ext.forEach { put(JSONObject().put("node", it.node).put("source", it.source).put("url", it.url).put("title", it.title).put("otherNode", it.otherNode).put("label", it.label).put("color", it.color)) }
             })
             fun capJson(c: Cap) = JSONObject().put("title", c.title).put("file", c.file).put("x", c.x.toDouble()).put("y", c.y.toDouble())
             o.put("maps", JSONArray().apply { info.maps.forEach { put(capJson(it)) } })

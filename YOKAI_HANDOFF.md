@@ -9,6 +9,9 @@
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 ## NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-208 — colours for manga-to-manga ties (Claude, 3 Dec)
+Owner: tying manga together always came out blue, no other colour. Cause: the cross-manga tie (`RMangaInfo.Ext`, pin of this manga <-> pin of another manga's board) had no colour at all (list text in the theme blue, thin white string in the joint board). `Ext.color` added (saved/loaded as `color`, old data = 0), set from the board's colour swatch when the tie is made (both sides), shown as a colour dot in the links list and drawn in that colour in the joint board. Existing ties stay the first colour (re-tie to change it). Not built.
+
 ### NEWEST-207 — investigation board full screen / split inside the info screen (Claude, 3 Dec)
 Owner: inside the information screen itself (not the reader), a way to show the investigation over the whole screen or part of it, with a controllable ratio. Header menu (⋮) > "عرض التحقيق كامل / نصّ الشاشة" opens a full-screen Dialog: top row ¼ ½ ¾ كامل + إغلاق ✕; the board (`InvestigationPage`) takes that share of the height, the information list (`EntriesPage`) the rest (hidden at "كامل"). Both edit the same `info`. Not built yet.
 
