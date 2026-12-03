@@ -1045,6 +1045,162 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
     }
 }
 
+// -------------------------------------------------------------------------------------------------------------
+// Compare workspace (owner 2 Dec): nothing is joined automatically. The chosen pictures start side by side; he moves,
+// zooms, turns, flips and fades each one by hand, and saves the whole view as a NEW picture only when he wants.
+// -------------------------------------------------------------------------------------------------------------
+private data class CmpLayer(
+    val file: String,
+    val bmp: android.graphics.Bitmap,
+    val ox: Float,
+    val oy: Float,
+    val scale: Float,
+    val rot: Float,
+    val flip: Boolean = false,
+    val alpha: Float = 1f,
+)
+
+private fun drawCmp(c: android.graphics.Canvas, layers: List<CmpLayer>, w: Float, h: Float, paint: android.graphics.Paint, frame: android.graphics.Paint?, sel: Int) {
+    layers.forEachIndexed { i, l ->
+        c.save()
+        c.translate(w / 2f + l.ox, h / 2f + l.oy)
+        c.rotate(l.rot)
+        c.scale(if (l.flip) -l.scale else l.scale, l.scale)
+        paint.alpha = (l.alpha * 255f).toInt().coerceIn(0, 255)
+        c.drawBitmap(l.bmp, -l.bmp.width / 2f, -l.bmp.height / 2f, paint)
+        if (frame != null && i == sel) {
+            frame.strokeWidth = 3f / l.scale
+            c.drawRect(-l.bmp.width / 2f, -l.bmp.height / 2f, l.bmp.width / 2f, l.bmp.height / 2f, frame)
+        }
+        c.restore()
+    }
+    paint.alpha = 255
+}
+
+@Composable
+private fun CompareWorkspace(dir: File, files: List<String>, onClose: () -> Unit, onSaved: (String) -> Unit) {
+    val bitmaps = remember { files.mapNotNull { f -> RMangaInfo.decode(File(dir, f), 1600)?.let { f to it } } }
+    val layers = remember { mutableStateListOf<CmpLayer>() }
+    var sel by remember { mutableStateOf(0) }
+    var areaW by remember { mutableStateOf(0) }
+    var areaH by remember { mutableStateOf(0) }
+    val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG) }
+    val frame = remember {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            color = 0xFF00E5FF.toInt()
+        }
+    }
+    val ctx = LocalContext.current
+
+    // the starting arrangement: side by side, each one fitted into its own cell
+    fun arrange() {
+        if (areaW == 0 || areaH == 0 || bitmaps.isEmpty()) return
+        layers.clear()
+        val n = bitmaps.size
+        val cell = areaW.toFloat() / n
+        bitmaps.forEachIndexed { i, (f, b) ->
+            val sc = minOf(cell / b.width, areaH.toFloat() / b.height) * 0.95f
+            layers.add(CmpLayer(f, b, (i + 0.5f) * cell - areaW / 2f, 0f, sc, 0f))
+        }
+        sel = 0
+    }
+    LaunchedEffect(areaW, areaH) { if (layers.isEmpty()) arrange() }
+    fun edit(change: (CmpLayer) -> CmpLayer) {
+        if (sel in layers.indices) layers[sel] = change(layers[sel])
+    }
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF202020)) {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("مساحة المقارنة", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp).weight(1f))
+                    Text(
+                        "حفظ كصورة", color = Color(0xFF69F0AE), fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable {
+                            if (areaW > 0 && areaH > 0 && layers.isNotEmpty()) {
+                                val out = android.graphics.Bitmap.createBitmap(areaW, areaH, android.graphics.Bitmap.Config.ARGB_8888)
+                                val c = android.graphics.Canvas(out)
+                                c.drawColor(0xFF202020.toInt())
+                                drawCmp(c, layers.toList(), areaW.toFloat(), areaH.toFloat(), paint, null, -1)
+                                val name = RMangaInfo.saveBitmap(dir, out, "cmp")
+                                out.recycle()
+                                android.widget.Toast.makeText(ctx, "اتحفظت كصورة جديدة", android.widget.Toast.LENGTH_SHORT).show()
+                                onSaved(name)
+                            }
+                        }.padding(10.dp),
+                    )
+                    Text("إغلاق", color = Color.White, modifier = Modifier.clickable { onClose() }.padding(10.dp))
+                }
+                Text(
+                    "اختار صورة من تحت، واسحب بصباع لتحريكها، وبصباعين للتكبير واللف.",
+                    color = Color(0xFFBDBDBD), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                )
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                    areaW = constraints.maxWidth
+                    areaH = constraints.maxHeight
+                    Canvas(
+                        modifier = Modifier.fillMaxSize().pointerInput(sel) {
+                            detectTransformGestures { _, panChange, zoom, rotation ->
+                                edit { l -> l.copy(ox = l.ox + panChange.x, oy = l.oy + panChange.y, scale = (l.scale * zoom).coerceIn(0.03f, 30f), rot = l.rot + rotation) }
+                            }
+                        },
+                    ) {
+                        drawContext.canvas.nativeCanvas.drawColor(0xFF202020.toInt())
+                        drawCmp(drawContext.canvas.nativeCanvas, layers.toList(), size.width, size.height, paint, frame, sel)
+                    }
+                }
+                // which picture is being edited
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    layers.forEachIndexed { i, _ ->
+                        Text(
+                            "${i + 1}",
+                            color = if (i == sel) Color.Black else Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(CircleShape).background(if (i == sel) Color(0xFF00E5FF) else Color(0xFF424242)).clickable { sel = i }.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    @Composable
+                    fun tool(name: String, action: () -> Unit) {
+                        Text(name, color = Color(0xFF80D8FF), modifier = Modifier.clickable { action() }.padding(horizontal = 12.dp, vertical = 10.dp))
+                    }
+                    tool("لف ↻ 90") { edit { it.copy(rot = it.rot + 90f) } }
+                    tool("لف ↺ 90") { edit { it.copy(rot = it.rot - 90f) } }
+                    tool("لف +5") { edit { it.copy(rot = it.rot + 5f) } }
+                    tool("لف -5") { edit { it.copy(rot = it.rot - 5f) } }
+                    tool("قلب ↔") { edit { it.copy(flip = !it.flip) } }
+                    tool("+ كبّر") { edit { it.copy(scale = (it.scale * 1.15f).coerceAtMost(30f)) } }
+                    tool("− صغّر") { edit { it.copy(scale = (it.scale / 1.15f).coerceAtLeast(0.03f)) } }
+                    tool("شفاف") { edit { it.copy(alpha = if (it.alpha < 1f) 1f else 0.5f) } }
+                    tool("قدّام") {
+                        if (sel in layers.indices && sel < layers.lastIndex) {
+                            val l = layers.removeAt(sel)
+                            layers.add(sel + 1, l)
+                            sel += 1
+                        }
+                    }
+                    tool("ورا") {
+                        if (sel in layers.indices && sel > 0) {
+                            val l = layers.removeAt(sel)
+                            layers.add(sel - 1, l)
+                            sel -= 1
+                        }
+                    }
+                    tool("رجّع الترتيب") { arrange() }
+                    tool("شيل من المقارنة") {
+                        if (sel in layers.indices && layers.size > 1) {
+                            layers.removeAt(sel)
+                            sel = sel.coerceAtMost(layers.lastIndex)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A note written on a chapter: [number] is the chapter number (null when the chapter is no longer in the database). */
 private data class ChNote(val url: String, val name: String, val text: String, val number: Float?)
 
@@ -1480,6 +1636,7 @@ private fun GalleryPage(
     val selected = remember { mutableStateListOf<String>() } // file names
     var viewing by remember { mutableStateOf<Int?>(null) }
     var comparing by remember { mutableStateOf(false) }
+    var workspace by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Int?>(null) }
     var cropping by remember { mutableStateOf<Int?>(null) }
     val chosen = list.filter { it.file in selected }
@@ -1496,12 +1653,8 @@ private fun GalleryPage(
                 MaterialTheme.colorScheme.onSurfaceVariant,
                 buildList {
                     if (chosen.size >= 2) {
-                        add(mi("ضم المحدد جنب بعض في صورة") {
-                            RMangaInfo.merge(dir, chosen.map { it.file }, true)?.let { n -> onChange(list + RMangaInfo.Cap("", n)); selected.clear() }
-                        })
-                        add(mi("ضم المحدد فوق بعض في صورة") {
-                            RMangaInfo.merge(dir, chosen.map { it.file }, false)?.let { n -> onChange(list + RMangaInfo.Cap("", n)); selected.clear() }
-                        })
+                        // no automatic joining (owner 2 Dec): he places, turns, zooms and compares the pictures by hand, then saves when he wants
+                        add(mi("مساحة المقارنة (حرّك ولُف واحفظ)") { workspace = true })
                         add(mi("ربط المحدد بخيط (يظهر في التحقيق)") {
                             val fresh = chosen.zipWithNext().map { RMangaInfo.Link(it.first.file, it.second.file, 0) }
                                 .filter { p -> links.none { l -> (l.a == p.a && l.b == p.b) || (l.a == p.b && l.b == p.a) } }
@@ -1573,6 +1726,13 @@ private fun GalleryPage(
     }
     viewing?.let { idx -> list.getOrNull(idx)?.let { ZoomDialog(listOf(File(dir, it.file) to it.title)) { viewing = null } } }
     if (comparing) ZoomDialog(chosen.map { File(dir, it.file) to it.title }) { comparing = false }
+    if (workspace) {
+        CompareWorkspace(dir, chosen.map { it.file }, onClose = { workspace = false }) { name ->
+            onChange(list + RMangaInfo.Cap("مقارنة", name))
+            selected.clear()
+            workspace = false
+        }
+    }
 }
 
 /** Crop: four sliders cut the left / top / right / bottom edges, the shaded part is what goes away. */
@@ -2372,6 +2532,9 @@ object RMangaInfo {
             }
         }
     }
+
+    /** Saves [bmp] as a new picture file of this manga's info folder and returns its file name. */
+    fun saveBitmap(dir: File, bmp: android.graphics.Bitmap, tag: String): String = saveJpeg(dir, bmp, tag)
 
     private fun saveJpeg(dir: File, bmp: android.graphics.Bitmap, tag: String): String {
         val f = File(dir, "p_${System.currentTimeMillis()}_$tag.img")
