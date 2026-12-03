@@ -20,36 +20,34 @@ import eu.kanade.tachiyomi.util.system.dpToPx
  */
 class RXpBar(context: Context, private val textColor: Int = Color.WHITE) : LinearLayout(context) {
     private val lv = TextView(context)
-    private val xpWord = TextView(context)
     private val count = TextView(context)
     private val track = Track(context)
 
     init {
         orientation = VERTICAL
         layoutDirection = LAYOUT_DIRECTION_LTR
+        // top line: "LV. N" and the numbers; under it a thick bar over the whole width (owner 2 Dec: the old cramped bar looked bad)
         val row = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = LAYOUT_DIRECTION_LTR
         }
-        lv.apply { textSize = 18f; setTypeface(typeface, Typeface.BOLD); setTextColor(textColor) }
-        xpWord.apply { text = "XP"; textSize = 22f; setTypeface(typeface, Typeface.BOLD); setTextColor(textColor) }
+        lv.apply { textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(textColor) }
+        count.apply { textSize = 12f; gravity = Gravity.END; maxLines = 1; setTextColor(0xFFCFE8D6.toInt()) }
         row.addView(lv)
-        row.addView(track, LayoutParams(0, 10.dpToPx, 1f).apply { marginStart = 10.dpToPx; marginEnd = 10.dpToPx })
-        row.addView(xpWord)
+        row.addView(count, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = 8.dpToPx })
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        count.apply { textSize = 12f; gravity = Gravity.END; setTextColor(0xFF9AA7BD.toInt()) }
-        addView(count, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = 3.dpToPx })
+        addView(track, LayoutParams(LayoutParams.MATCH_PARENT, 12.dpToPx).apply { topMargin = 5.dpToPx })
     }
 
     /** shows [info]; with [animate] the bar fills and the xp number counts up. */
     fun bind(info: RDragonLevel.Info, animate: Boolean = true) {
         fun show(f: Float) {
             val now = (info.xp * f).toLong()
-            lv.text = "LV. ${info.level}"
+            lv.text = "LV. ${info.displayLevel}"
             track.fill = info.progress * f
             val next = info.nextAt
-            count.text = if (next != null) "$now / $next" else "$now  MAX"
+            count.text = if (next != null) "${RDragonLevel.compact(now)} / ${RDragonLevel.compact(next)} XP" else "${RDragonLevel.compact(now)} XP  MAX"
             track.invalidate()
         }
         if (!animate) {

@@ -23,14 +23,27 @@ object RDragonLevel {
     fun xp(chapters: Int, readMs: Long, bonus: Long = 0L): Long =
         chapters.toLong() * XP_PER_CHAPTER + readMs * XP_PER_HOUR / 3_600_000L + bonus
 
-    class Info(val level: Int, val xp: Long, val levelStart: Long, val nextAt: Long?) {
+    class Info(val level: Int, val xp: Long, val levelStart: Long, val nextAt: Long?, val extra: Int = 0) {
+        /** The level the owner sees: [level] stops at 12 (the last picture), [extra] are the endless levels after it. */
+        val displayLevel get() = level + extra
         val left get() = nextAt?.let { it - xp }
         val progress get() = nextAt?.let { ((xp - levelStart).toFloat() / (it - levelStart)).coerceIn(0f, 1f) } ?: 1f
     }
 
+    /** After the last picture (level 12) the levels go on, each one needing 1.5x more than the one before (the bar never gets stuck). */
+    private const val EXTRA_GROWTH = 1.5
+
+    /** xp that starts endless level number [k] after level 12 (k = 0 is level 12 itself). */
+    fun extraStart(k: Int): Long = (STARTS.last() * Math.pow(EXTRA_GROWTH, k.toDouble())).toLong()
+
     fun info(xp: Long): Info {
         var level = 1
         for (i in STARTS.indices) if (xp >= STARTS[i]) level = i + 1
+        if (level == STARTS.size) {
+            var k = 0
+            while (k < 200 && xp >= extraStart(k + 1)) k++
+            return Info(level, xp, extraStart(k), extraStart(k + 1), k)
+        }
         return Info(level, xp, STARTS[level - 1], STARTS.getOrNull(level))
     }
 

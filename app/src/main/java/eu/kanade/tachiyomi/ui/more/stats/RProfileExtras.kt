@@ -619,7 +619,7 @@ object RProfileExtras {
         p.color = Color.WHITE
         p.typeface = Typeface.DEFAULT_BOLD
         p.textSize = 76f
-        cv.drawText("LV. ${info.level}", 330f, 150f, p)
+        cv.drawText("LV. ${info.displayLevel}", 330f, 150f, p)
         p.typeface = Typeface.DEFAULT
         p.textSize = 38f
         p.alpha = 220

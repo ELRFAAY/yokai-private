@@ -56,7 +56,7 @@ class RRankCardView(context: Context) : LinearLayout(context) {
 
         val col = LinearLayout(context).apply { orientation = VERTICAL }
         col.addView(TextView(context).apply {
-            text = "مستوى ${info.level}"
+            text = "مستوى ${info.displayLevel}"
             setTextColor(Color.WHITE)
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)

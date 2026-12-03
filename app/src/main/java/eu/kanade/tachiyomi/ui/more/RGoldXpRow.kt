@@ -43,8 +43,11 @@ class RGoldXpRow(context: Context, xp: Long, textColor: Int, small: Boolean = fa
                     textSize = sp
                     setTypeface(typeface, Typeface.BOLD)
                     textDirection = TEXT_DIRECTION_LTR
+                    maxLines = 1
+                    // in the narrow card the number shrinks instead of wrapping onto a second line
+                    if (small) androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 },
-                LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (4 * d).toInt() },
+                LayoutParams(if (small) 0 else LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, if (small) 1f else 0f).apply { marginStart = (4 * d).toInt() },
             )
         }
 
@@ -57,7 +60,7 @@ class RGoldXpRow(context: Context, xp: Long, textColor: Int, small: Boolean = fa
             isOneShot = false
         }
         val xpLine = line(anim, "${RDragonLevel.full(xp)} XP", 0x884ADE80.toInt())
-        addView(xpLine, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(xpLine, LayoutParams(if (small) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         post { anim.start() }
 
         // 2) gold coins under it
@@ -66,14 +69,15 @@ class RGoldXpRow(context: Context, xp: Long, textColor: Int, small: Boolean = fa
         val toNext = 1000L - xp % 1000L
         addView(
             line(RXpBadge.coin(context), "${RDragonLevel.full(coins)} عملة", 0xAAFFC53D.toInt()),
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (5 * d).toInt() },
+            LayoutParams(if (small) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (5 * d).toInt() },
         )
         addView(
             TextView(context).apply {
-                text = "فاضل $toNext XP للعملة الجاية"
+                text = "$toNext XP للعملة الجاية"
                 setTextColor(textColor)
                 alpha = 0.75f
                 textSize = 11f
+                maxLines = 1
             },
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (3 * d).toInt(); marginStart = (6 * d).toInt() },
         )

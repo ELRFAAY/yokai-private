@@ -152,7 +152,7 @@ class RDragonLevelController : BaseLegacyController<RDragonLevelControllerBindin
         }
 
         // level + xp: the number counts up and the bar fills
-        val lvText = txt("المستوى ${info.level} من ${RDragonLevel.STARTS.size}", 22f, true, textColor)
+        val lvText = txt(if (info.extra > 0) "المستوى ${info.displayLevel}" else "المستوى ${info.level} من ${RDragonLevel.STARTS.size}", 22f, true, textColor)
         c.addView(lvText)
         val xpBar = eu.kanade.tachiyomi.ui.more.RXpBar(ctx, textColor)
         c.addView(xpBar, lp(MATCH, WRAP, 10, 6))
@@ -161,7 +161,7 @@ class RDragonLevelController : BaseLegacyController<RDragonLevelControllerBindin
         val next = info.nextAt
         c.addView(
             txt(
-                if (next != null) "فاضل ${ltr("${info.left} XP")} للمستوى ${info.level + 1}" else "وصلت لأعلى مستوى",
+                if (next != null) "فاضل ${ltr("${info.left} XP")} للمستوى ${info.displayLevel + 1}" else "وصلت لأعلى مستوى",
                 13f, false, textColor, 0.8f,
             ),
         )
