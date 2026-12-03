@@ -883,21 +883,21 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                         fun clampPan(p: Offset, sc: Float): Offset {
                             val bw = 900f * density * sc
                             val bh = 1400f * density * sc
-                            val x = if (bw <= areaW) (areaW - bw) / 2f else p.x.coerceIn(areaW - bw, 0f)
-                            val y = if (bh <= areaH) (areaH - bh) / 2f else p.y.coerceIn(areaH - bh, 0f)
+                            val x = p.x.coerceIn(96f - bw, areaW - 96f) // free: drag the board anywhere (a corner always stays visible)
+                            val y = p.y.coerceIn(96f - bh, areaH - 96f)
                             return Offset(x, y)
                         }
                         LaunchedEffect(fit, fitTick) {
                             scale = fit
-                            pan = clampPan(Offset.Zero, fit)
+                            pan = Offset((areaW - 900f * density * fit) / 2f, (areaH - 1400f * density * fit) / 2f)
                         }
                         val sc = if (scale == 0f) fit else scale
-                        val shownPan = if (scale == 0f) clampPan(Offset.Zero, fit) else pan
+                        val shownPan = if (scale == 0f) Offset((areaW - 900f * density * fit) / 2f, (areaH - 1400f * density * fit) / 2f) else pan
                         Box(
                             modifier = Modifier.matchParentSize().pointerInput(fit) {
                                 detectTransformGestures { centroid, panChange, zoom, _ ->
                                     val s0 = if (scale == 0f) fit else scale
-                                    val s1 = (s0 * zoom).coerceIn(fit * 0.8f, 4f)
+                                    val s1 = (s0 * zoom).coerceIn(fit * 0.15f, 12f)
                                     val moved = centroid - (centroid - pan) * (s1 / s0) + panChange
                                     scale = s1
                                     pan = clampPan(moved, s1)
@@ -1991,21 +1991,21 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
             fun clampPan(p: Offset, sc: Float): Offset {
                 val bw = 900f * density * sc
                 val bh = 1400f * density * sc
-                val x = if (bw <= areaW) (areaW - bw) / 2f else p.x.coerceIn(areaW - bw, 0f)
-                val y = if (bh <= areaH) (areaH - bh) / 2f else p.y.coerceIn(areaH - bh, 0f)
+                val x = p.x.coerceIn(96f - bw, areaW - 96f) // free: drag the board anywhere (a corner always stays visible)
+                val y = p.y.coerceIn(96f - bh, areaH - 96f)
                 return Offset(x, y)
             }
             LaunchedEffect(fit, fitTick) {
                 scale = fit
-                pan = clampPan(Offset.Zero, fit)
+                pan = Offset((areaW - 900f * density * fit) / 2f, (areaH - 1400f * density * fit) / 2f)
             }
             val sc = if (scale == 0f) fit else scale
-            val shownPan = if (scale == 0f) clampPan(Offset.Zero, fit) else pan
+            val shownPan = if (scale == 0f) Offset((areaW - 900f * density * fit) / 2f, (areaH - 1400f * density * fit) / 2f) else pan
             Box(
                 modifier = Modifier.matchParentSize().pointerInput(fit) {
                     detectTransformGestures { centroid, panChange, zoom, _ ->
                         val s0 = if (scale == 0f) fit else scale
-                        val s1 = (s0 * zoom).coerceIn(fit * 0.8f, 4f)
+                        val s1 = (s0 * zoom).coerceIn(fit * 0.15f, 12f)
                         // the point under the fingers stays under the fingers while zooming
                         val moved = centroid - (centroid - pan) * (s1 / s0) + panChange
                         scale = s1

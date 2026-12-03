@@ -9,6 +9,9 @@
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 ## NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-210 — board: totally free zoom + pan (Claude, 3 Dec)
+Owner: "أتنقل براحتي، ما أكونش محدود بحاجة". `RMangaInfoActivity.kt` (`JointBoard` + `InvestigationPage`): `clampPan` no longer centres/locks the board, it only keeps a 96 px corner on screen; zoom range now `fit*0.15 .. 12x` (was `fit*0.8 .. 4x`); the fit/centre position is computed directly. NOT built yet. Still missing: his reference picture (ask again).
+
 ### NEWEST-209 — board: options collapse by dragging up + full-screen button (Claude, 3 Dec)
 Owner: wants the board display "like the picture" (NO picture arrived: ask him to resend it), free zoom in/out (already: pinch + drag + "ملاءمة", NEWEST-200), and to drag the options row up so the board fills the screen. `InvestigationPage`: all option rows are in one Column; a drag UP on it hides them (`barsHidden`), a thin "⌄ الخيارات" strip comes back on tap or drag down; new tool "⛶ ملء الشاشة" (param `onFull`) opens the full-screen board dialog from NEWEST-207. Built right after.
 
