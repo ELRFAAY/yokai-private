@@ -918,14 +918,14 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                                 },
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize()) {
-                                    fun draw(la: String, lb: String, color: Color, wdp: Float, label: String) {
+                                    fun draw(la: String, lb: String, color: Color, wdp: Float, label: String, sag: Float = 40f) {
                                         val na = nodes.firstOrNull { it.id == la } ?: return
                                         val nb = nodes.firstOrNull { it.id == lb } ?: return
                                         val pa = posOf(na)
                                         val pb = posOf(nb)
                                         val sp = Offset((pa.x + 60f) * density, (pa.y + 6f) * density)
                                         val ep = Offset((pb.x + 60f) * density, (pb.y + 6f) * density)
-                                        val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + 40f * density)
+                                        val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + sag * density)
                                         val path = Path().apply { moveTo(sp.x, sp.y); quadraticTo(mid.x, mid.y, ep.x, ep.y) }
                                         drawPath(path, color, style = Stroke(width = wdp * density, cap = StrokeCap.Round))
                                         if (label.isNotBlank()) {
@@ -937,7 +937,7 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                                     // the strings that already exist between the two single boards: thin white
                                     extLines.forEach { (x, y, c) -> draw(x, y, LINK_COLORS[c.coerceIn(0, LINK_COLORS.size - 1)].copy(alpha = 0.75f), 3f, "") }
                                     joint.links.forEach { l ->
-                                        draw(l.a, l.b, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }, l.label)
+                                        draw(l.a, l.b, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }, l.label, sagOf(joint.links, l))
                                     }
                                 }
                                 Text(a.title.ifBlank { "المانجا دي" }, color = sideColors[0], fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
@@ -967,7 +967,8 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                                                         else {
                                                             if (f != n.id) {
                                                                 val cur = joint.links
-                                                                val same = cur.firstOrNull { (it.a == f && it.b == n.id) || (it.a == n.id && it.b == f) }
+                                                                // one string PER COLOUR between two pins: a blue and a red one can both join the same two pictures (same colour again = cut it)
+                                                val same = cur.firstOrNull { ((it.a == f && it.b == n.id) || (it.a == n.id && it.b == f)) && it.color == colorIdx }
                                                                 val next = when {
                                                                     same == null -> cur + RMangaInfo.Link(f, n.id, colorIdx)
                                                                     same.color == colorIdx -> cur - same
@@ -1601,6 +1602,12 @@ private fun TickDialog(
     )
 }
 
+/** How far (dp) a string sags: several strings between the same two pins hang at different depths so every colour stays visible. */
+private fun sagOf(links: List<RMangaInfo.Link>, l: RMangaInfo.Link): Float {
+    val same = links.filter { (it.a == l.a && it.b == l.b) || (it.a == l.b && it.b == l.a) }
+    return 40f + same.indexOf(l).coerceAtLeast(0) * 34f
+}
+
 private fun toggleLink(links: List<RMangaInfo.Link>, a: String, b: String): List<RMangaInfo.Link> {
     val same = links.firstOrNull { (it.a == a && it.b == b) || (it.a == b && it.b == a) }
     return if (same != null) links - same else links + RMangaInfo.Link(a, b, 0)
@@ -2114,7 +2121,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             val pb = posOf(nb)
                             val sp = Offset((pa.x + 60f) * density, (pa.y + 6f) * density)
                             val ep = Offset((pb.x + 60f) * density, (pb.y + 6f) * density)
-                            val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + 40f * density)
+                            val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + sagOf(infoNow.value.links, l) * density)
                             val path = Path().apply { moveTo(sp.x, sp.y); quadraticTo(mid.x, mid.y, ep.x, ep.y) }
                             val wdp = when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }
                             drawPath(path, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], style = Stroke(width = wdp * density, cap = StrokeCap.Round))
@@ -2157,7 +2164,8 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                                         else {
                                             if (f != n.id) {
                                                 val cur = infoNow.value.links
-                                                val same = cur.firstOrNull { (it.a == f && it.b == n.id) || (it.a == n.id && it.b == f) }
+                                                // one string PER COLOUR between two pins: a blue and a red one can both join the same two pictures (same colour again = cut it)
+                                                val same = cur.firstOrNull { ((it.a == f && it.b == n.id) || (it.a == n.id && it.b == f)) && it.color == colorIdx }
                                                 val next = when {
                                                     same == null -> cur + RMangaInfo.Link(f, n.id, colorIdx)
                                                     same.color == colorIdx -> cur - same
