@@ -1979,10 +1979,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         val tv = binding.rClockBattery
         val sb = android.text.SpannableStringBuilder(time)
         if (rBatteryPercent >= 0) {
-            sb.append("  ")
+            sb.append(" ") // owner 3 Dec: no gaps: one thin space between the time and the rest
             if (rCharging) {
                 androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_r_charging)?.mutate()?.let { d ->
-                    val h = (tv.textSize * 1.15f).toInt()
+                    val h = (tv.textSize * 1.0f).toInt()
                     d.setBounds(0, 0, h, h)
                     val start = sb.length
                     sb.append(" ")
@@ -1992,7 +1992,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                         sb.length,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                     )
-                    sb.append("  ")
                 }
             }
             sb.append("$rBatteryPercent%")
@@ -2018,10 +2017,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun rStyleClock() {
         binding.rClockBattery.apply {
             setTextColor(Color.WHITE)
-            textSize = 12f
-            setPadding(10.dpToPx, 3.dpToPx, 10.dpToPx, 3.dpToPx)
+            textSize = 11f
+            setPadding(6.dpToPx, 1.dpToPx, 6.dpToPx, 1.dpToPx)
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 12.dpToPx.toFloat()
+                cornerRadius = 9.dpToPx.toFloat()
                 setColor(Color.argb(150, 0, 0, 0))
             }
         }
@@ -2038,7 +2037,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 it.getInsets(WindowInsetsCompat.Type.displayCutout()).top,
             )
         } ?: 0
-        val margin = top + 6.dpToPx
+        val margin = (top - 2.dpToPx).coerceAtLeast(0) + 1.dpToPx // owner 3 Dec: a bit higher
         val lp = v.layoutParams as? ViewGroup.MarginLayoutParams ?: return
         if (lp.topMargin != margin) {
             lp.topMargin = margin

@@ -9,6 +9,9 @@
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 ## NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-213 — reader clock/battery pill smaller and higher (Claude, 3 Dec)
+- `ReaderActivity.rUpdateClock/rStyleClock/rPositionClock`: no double spaces (time, one space, bolt, percent glued), text 11sp, padding 6x1 dp, corner 9 dp, bolt size = text size, top margin = status bar - 2dp + 1dp. Not compiled/built (owner says بيلد).
+
 ### NEWEST-212 — several coloured strings between the same two pins (Claude, 3 Dec)
 - Owner: could not tie a blue and a red string between the same pictures (the second tap only recoloured the first). Now one string PER COLOUR per pair (same colour again cuts it) in both boards (single + pair board); `sagOf()` hangs each of them at a different depth (40 + 34*k dp) so all stay visible. Zoom/pan of the board was already done by NEWEST-210 (pinch zoom about the fingers, drag, any scale) - owner to re-test. Not compiled; a build follows.
 
