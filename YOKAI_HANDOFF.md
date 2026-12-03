@@ -9,6 +9,9 @@
 ## NOW WORKING: nobody (Claude stopped at NEWEST-213, 3 Dec 22:30; last build 47187319053 has up to NEWEST-212; NEWEST-213 not built, owner says بيلد)
 ## NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-215 — investigation board toolbar = round icon buttons with long-press hints (Claude, 3 Dec)
+- `ToolIcon` (combinedClickable, long press = Toast "name: what it does") replaces the text buttons (move, link, fit, full screen, arrange, search, joint, list) in `InvestigationPage` and `JointBoard`; colour dots have a long-press hint too. Not compiled, not built yet (owner says بيلد).
+
 ### NEWEST-214 — info list suggestions all done (Claude, 3 Dec)
 - `RMangaInfoActivity`: chapter filter "الفصول ▾" chip; timeline toggle (`TLItem`); unified search also lists matching pictures/maps (by name), type name and chapter number; `typeColor` strip on cards; entry first picture on board pins (`Node.pic`, in `renderBoard` too) + all pics in pin details + PDF; text export shows picture count; menu "نسخة ⓘ كاملة (zip)" (`shareZip`) and "استيراد نسخة ⓘ (دمج)" (`RMangaInfo.importMerge`, adds only what is missing). Pinning already existed (pinned first). Not compiled; owner asked for a build after this.
 

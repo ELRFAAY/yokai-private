@@ -47,6 +47,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.FitScreen
+import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.OpenWith
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -906,19 +913,9 @@ private fun JointBoard(ctx: android.content.Context, a: RMangaInfo.Info, rel: RM
                                 .clickable { colorIdx = i },
                         )
                     }
-                    Text(
-                        if (moveMode) "تحريك ✓" else "تحريك",
-                        color = if (moveMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (moveMode) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.clickable { moveMode = !moveMode; if (moveMode) { linkMode = false; first = null } }.padding(10.dp),
-                    )
-                    Text(
-                        if (linkMode) "ربط ✓" else "ربط",
-                        color = if (linkMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.clickable { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }.padding(10.dp),
-                    )
-                    Text("ملاءمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { fitTick++ }.padding(10.dp))
+                    ToolIcon(Icons.Outlined.OpenWith, "تحريك", "اسحب الدبابيس وحرّكها على اللوحة", active = moveMode) { moveMode = !moveMode; if (moveMode) { linkMode = false; first = null } }
+                    ToolIcon(Icons.Outlined.Link, "ربط", "اختار لون وبعدها اضغط دبوسين عشان تربطهم بخيط (ضغط تاني عليهم يقطع الخيط)", active = linkMode) { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }
+                    ToolIcon(Icons.Outlined.FitScreen, "ملاءمة", "يظبط الزوم عشان كل اللوحة تبان قدامك") { fitTick++ }
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF5D4037)).clipToBounds()) {
@@ -1428,6 +1425,22 @@ private fun LinkMangaDialog(source: Long, url: String, info: RMangaInfo.Info, up
 }
 
 /** A dark round plate behind a white icon (so it can be seen over any banner). */
+/** A round tool button: just a logo; a long press tells its name and what it does (owner 3 Dec). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ToolIcon(icon: ImageVector, label: String, hint: String, active: Boolean = false, onClick: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val primary = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier.padding(horizontal = 3.dp).size(44.dp).clip(CircleShape)
+            .background(if (active) primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant)
+            .combinedClickable(onClick = onClick, onLongClick = { android.widget.Toast.makeText(ctx, "$label: $hint", android.widget.Toast.LENGTH_LONG).show() }),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = if (active) primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+    }
+}
+
 @Composable
 private fun Scrim(content: @Composable () -> Unit) {
     Box(modifier = Modifier.clip(CircleShape).background(Color(0x66000000))) { content() }
@@ -2038,6 +2051,7 @@ private class Node(val id: String, val label: String, val file: String?, val tex
  * "ربط" mode + a colour = tap two pins to tie them with a string of that colour (tap the same two again to cut it). Tap a pin to read it
  * with everything tied to it, jump along a string, or tie it to a pin of ANOTHER manga's board. "عرض كامل" lists everything at once.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>, onFull: (() -> Unit)? = null, update: (RMangaInfo.Info) -> Unit) {
     val ctx = LocalContext.current
@@ -2094,6 +2108,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         }
         if (placed) saveAll()
     }
+    val ctxTip = androidx.compose.ui.platform.LocalContext.current
     var colorIdx by remember { mutableStateOf(0) }
     var first by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
@@ -2110,35 +2125,21 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 Box(
                     modifier = Modifier.padding(end = 8.dp).size(24.dp).clip(CircleShape).background(c)
                         .then(if (i == colorIdx) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
-                        .clickable { colorIdx = i },
+                        .combinedClickable(onClick = { colorIdx = i }, onLongClick = { android.widget.Toast.makeText(ctxTip, "لون الخيط: اختار اللون قبل ما تربط دبوسين", android.widget.Toast.LENGTH_LONG).show() }),
                 )
             }
             Spacer(Modifier.weight(1f))
-            Text(
-                if (moveMode) "تحريك ✓" else "تحريك",
-                color = if (moveMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (moveMode) FontWeight.Bold else FontWeight.Normal,
-                modifier = Modifier.clickable { moveMode = !moveMode; selected.clear(); if (moveMode) { linkMode = false; first = null } }.padding(10.dp),
-            )
-            Text(
-                if (linkMode) "ربط ✓" else "ربط",
-                color = if (linkMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
-                modifier = Modifier.clickable { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }.padding(10.dp),
-            )
+            ToolIcon(Icons.Outlined.OpenWith, "تحريك", "اسحب الدبابيس وحرّكها على اللوحة", active = moveMode) { moveMode = !moveMode; selected.clear(); if (moveMode) { linkMode = false; first = null } }
+            ToolIcon(Icons.Outlined.Link, "ربط", "اختار لون وبعدها اضغط دبوسين عشان تربطهم بخيط (ضغط تاني عليهم يقطع الخيط)", active = linkMode) { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }
         }
         // second row: tools (scrolls sideways when it does not fit)
         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("ملاءمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { fitTick++ }.padding(10.dp))
-            if (onFull != null) Text("⛶ ملء الشاشة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onFull() }.padding(10.dp))
-            Text("ترتيب", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { if (nodes.isNotEmpty()) arrangeAsk = true }.padding(10.dp))
-            Text(
-                if (searchOpen) "بحث ✓" else "بحث",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { searchOpen = !searchOpen; if (!searchOpen) query = "" }.padding(10.dp),
-            )
-            Text("تحقيق مشترك", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { jointAsk = true }.padding(10.dp))
-            Text("قائمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = true }.padding(10.dp))
+            ToolIcon(Icons.Outlined.FitScreen, "ملاءمة", "يظبط الزوم عشان كل اللوحة تبان قدامك") { fitTick++ }
+            if (onFull != null) ToolIcon(Icons.Outlined.Fullscreen, "ملء الشاشة", "يفتح اللوحة على الشاشة كلها أو على جزء منها (¼ ½ ¾)") { onFull() }
+            ToolIcon(Icons.Outlined.AutoFixHigh, "ترتيب", "يرتب الدبابيس على اللوحة تلقائيًا") { if (nodes.isNotEmpty()) arrangeAsk = true }
+            ToolIcon(Icons.Outlined.Search, "بحث", "دوّر في الدبابيس وباقيها يبهت", active = searchOpen) { searchOpen = !searchOpen; if (!searchOpen) query = "" }
+            ToolIcon(Icons.Outlined.Group, "تحقيق مشترك", "يعرض لوحة المانجا المربوطة بيها جنب لوحتك") { jointAsk = true }
+            ToolIcon(Icons.Outlined.FormatListBulleted, "قائمة", "يفتح كل الدبابيس كقايمة") { full = true }
             if (selected.isNotEmpty()) {
                 Text("إلغاء التحديد (${selected.size})", color = MaterialTheme.colorScheme.error, modifier = Modifier.clickable { selected.clear() }.padding(10.dp))
             }
