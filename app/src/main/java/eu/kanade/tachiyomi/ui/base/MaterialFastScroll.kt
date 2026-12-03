@@ -25,6 +25,9 @@ open class MaterialFastScroll @JvmOverloads constructor(context: Context, attrs:
     var canScroll = false
     var startY = -1f
     var scrollOffset = 0
+
+    /** R: true = the handle is turned upside down: at the top of the bar = the END of the list (the first chapter). */
+    var reversed = false
     var controller: BaseLegacyController<*>? = null
     init {
         setViewsToUse(
@@ -123,7 +126,7 @@ open class MaterialFastScroll @JvmOverloads constructor(context: Context, attrs:
 
     override fun setRecyclerViewPosition(y: Float) {
         if (recyclerView != null) {
-            val targetPos = getTargetPos(y)
+            val targetPos = getTargetPos(if (reversed) height - y else y)
             if (layoutManager is StaggeredGridLayoutManager) {
                 (layoutManager as StaggeredGridLayoutManager).scrollToPositionWithOffset(
                     targetPos,
@@ -147,7 +150,7 @@ open class MaterialFastScroll @JvmOverloads constructor(context: Context, attrs:
                 val verticalScrollRange = recyclerView.computeVerticalScrollRange() - marginTop
                 val proportion =
                     verticalScrollOffset.toFloat() / (verticalScrollRange - height).toFloat()
-                setBubbleAndHandlePosition(height * proportion)
+                setBubbleAndHandlePosition(if (reversed) height * (1f - proportion) else height * proportion)
                 // If scroll amount is small, don't show it
                 if (minimumScrollThreshold == 0 || dy == 0 || abs(dy) > minimumScrollThreshold || scrollbarAnimator.isAnimating) {
                     showScrollbar()

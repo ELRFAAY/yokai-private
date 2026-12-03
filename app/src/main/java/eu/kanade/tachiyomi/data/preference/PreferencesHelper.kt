@@ -312,6 +312,9 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rDragonSeenLevel() = preferenceStore.getInt("r_dragon_seen_level", 0) // last level the evolution was shown for (0 = not set yet)
     fun rMascotTransform() = preferenceStore.getBoolean("r_mascot_transform", true)
 
+    /** Manga page: the side scroll handle of the chapter list is turned upside down (top of the bar = the first chapter). */
+    fun rReverseChapterScroll() = preferenceStore.getBoolean("r_reverse_chapter_scroll", true)
+
     /** Reader: the little dragon hangs from the top edge after a while; drag him and he falls (r_reader_drop). */
     fun rReaderDrop() = preferenceStore.getBoolean("r_reader_drop", true)
 

@@ -335,6 +335,13 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rReverseChapterScroll())
+                title = "مقبض التمرير السريع في الفصول معكوس"
+                rIcon(R.drawable.ic_swap_vert_24dp)
+                summary = "في قايمة فصول المانهوا: أعلى الشريط = أول فصل (آخر القايمة)، وأسفله = أحدث فصل. قفله يرجّعه زي الأول."
+            }
+
+            switchPreference {
                 bindTo(preferences.rMascotWander())
                 title = "التنين يتحرك لوحده"
                 rIcon(R.drawable.ic_swap_vert_24dp)
