@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -266,7 +267,7 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     onAdd = { target = "maps"; picker.launch("image/*") },
                                     onLinks = { update(info.copy(links = it)) },
                                 ) { update(info.copy(maps = it)) }
-                                3 -> InvestigationPage(dir, info, chNotes) { update(it) }
+                                3 -> InvestigationPage(dir, info, chNotes, onFull = { boardRatio = 1f; boardFull = true }) { update(it) }
                                 else -> GalleryPage(
                                     dir, info.images, info.links,
                                     onAdd = { target = "images"; picker.launch("image/*") },
@@ -1833,7 +1834,7 @@ private class Node(val id: String, val label: String, val file: String?, val tex
  * with everything tied to it, jump along a string, or tie it to a pin of ANOTHER manga's board. "عرض كامل" lists everything at once.
  */
 @Composable
-private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>, update: (RMangaInfo.Info) -> Unit) {
+private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>, onFull: (() -> Unit)? = null, update: (RMangaInfo.Info) -> Unit) {
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
     val infoNow = rememberUpdatedState(info)
@@ -1859,6 +1860,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
     var scale by remember { mutableStateOf(0f) } // 0 = not fitted yet
     var pan by remember { mutableStateOf(Offset.Zero) }
     var fitTick by remember { mutableStateOf(0) }
+    var barsHidden by remember { mutableStateOf(false) }
     var arrangeAsk by remember { mutableStateOf(false) }
     var editLink by remember { mutableStateOf<RMangaInfo.Link?>(null) }
     var typeFilter by remember { mutableStateOf<String?>(null) }
@@ -1895,6 +1897,9 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
     fun labelOf(id: String) = nodes.firstOrNull { it.id == id }?.label ?: "—"
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // owner 3 Dec: drag the options UP and the board takes the whole screen; drag down (or tap the small arrow) to bring them back
+        if (!barsHidden) {
+            Column(modifier = Modifier.pointerInput(Unit) { detectVerticalDragGestures { _, dy -> if (dy < -6f) barsHidden = true } }) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             LINK_COLORS.forEachIndexed { i, c ->
                 Box(
@@ -1920,6 +1925,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
         // second row: tools (scrolls sideways when it does not fit)
         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("ملاءمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { fitTick++ }.padding(10.dp))
+            if (onFull != null) Text("⛶ ملء الشاشة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onFull() }.padding(10.dp))
             Text("ترتيب", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { if (nodes.isNotEmpty()) arrangeAsk = true }.padding(10.dp))
             Text(
                 if (searchOpen) "بحث ✓" else "بحث",
@@ -1966,6 +1972,14 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 "ضيف معلومات وصور وخرائط الأول، وبعدين اربطهم هنا بدبابيس وخيوط.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
             )
+        }
+            }
+        } else {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(24.dp).clickable { barsHidden = false }
+                    .pointerInput(Unit) { detectVerticalDragGestures { _, dy -> if (dy > 6f) barsHidden = false } },
+                contentAlignment = Alignment.Center,
+            ) { Text("⌄ الخيارات", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         // the board is always left-to-right: in the RTL app the pins were mirrored while the strings and the drag were not
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
