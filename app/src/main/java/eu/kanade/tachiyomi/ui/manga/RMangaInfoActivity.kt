@@ -255,6 +255,8 @@ class RMangaInfoActivity : AppCompatActivity() {
                             when (page) {
                                 0 -> EntriesPage(
                                     dir, info.entries, chNotes,
+                                    gallery = info.images + info.maps, links = info.links,
+                                    onLinks = { update(info.copy(links = it)) },
                                     onAddPics = { id -> target = "entry:$id"; picker.launch("image/*") },
                                     onOpenChapter = { num -> openChapter(source, url, num) },
                                     onEditNote = { cu, text ->
@@ -263,13 +265,13 @@ class RMangaInfoActivity : AppCompatActivity() {
                                     },
                                 ) { update(info.copy(entries = it)) }
                                 1 -> GalleryPage(
-                                    dir, info.maps, info.links,
+                                    dir, info.maps, info.links, info.entries,
                                     onAdd = { target = "maps"; picker.launch("image/*") },
                                     onLinks = { update(info.copy(links = it)) },
                                 ) { update(info.copy(maps = it)) }
                                 3 -> InvestigationPage(dir, info, chNotes, onFull = { boardRatio = 1f; boardFull = true }) { update(it) }
                                 else -> GalleryPage(
-                                    dir, info.images, info.links,
+                                    dir, info.images, info.links, info.entries,
                                     onAdd = { target = "images"; picker.launch("image/*") },
                                     onLinks = { update(info.copy(links = it)) },
                                 ) { update(info.copy(images = it)) }
@@ -1429,6 +1431,9 @@ private fun EntriesPage(
     dir: File,
     entries: List<RMangaInfo.Entry>,
     chNotes: List<ChNote>,
+    gallery: List<RMangaInfo.Cap>,
+    links: List<RMangaInfo.Link>,
+    onLinks: (List<RMangaInfo.Link>) -> Unit,
     onEditNote: (String, String) -> Unit,
     onOpenChapter: (String) -> Unit,
     onAddPics: (String) -> Unit,
@@ -1540,7 +1545,7 @@ private fun EntriesPage(
         val cur = entries.firstOrNull { it.id == id }
         if (cur == null) editingId = null
         else EntryDialog(
-            dir, cur,
+            dir, cur, gallery, links, onLinks,
             onUpdate = { f -> onChange(entries.map { if (it.id == id) f(it) else it }) },
             onDelete = {
                 cur.pics.forEach { File(dir, it).delete() }
@@ -1565,11 +1570,48 @@ private fun EntriesPage(
     }
 }
 
+/** Pick (tick) any number of options: used to tie information to pictures and pictures to information. */
+@Composable
+private fun TickDialog(
+    dir: File,
+    title: String,
+    options: List<Triple<String, String, String?>>, // id, label, picture file (null = none)
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (options.isEmpty()) Text("مفيش حاجة تتربط لسه.")
+                options.forEach { (id, label, file) ->
+                    Row(modifier = Modifier.fillMaxWidth().clickable { onToggle(id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = id in selected, onCheckedChange = null)
+                        if (file != null) Pic(File(dir, file), Modifier.padding(start = 8.dp).size(48.dp).clip(MaterialTheme.shapes.small), 200, ContentScale.Crop)
+                        Text(label, maxLines = 2, modifier = Modifier.padding(start = 10.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("تم") } },
+    )
+}
+
+private fun toggleLink(links: List<RMangaInfo.Link>, a: String, b: String): List<RMangaInfo.Link> {
+    val same = links.firstOrNull { (it.a == a && it.b == b) || (it.a == b && it.b == a) }
+    return if (same != null) links - same else links + RMangaInfo.Link(a, b, 0)
+}
+
 /** The full editor of one information entry (opened from its card). */
 @Composable
 private fun EntryDialog(
     dir: File,
     e: RMangaInfo.Entry,
+    gallery: List<RMangaInfo.Cap>,
+    links: List<RMangaInfo.Link>,
+    onLinks: (List<RMangaInfo.Link>) -> Unit,
     onUpdate: ((RMangaInfo.Entry) -> RMangaInfo.Entry) -> Unit,
     onDelete: () -> Unit,
     onAddPics: () -> Unit,
@@ -1579,6 +1621,8 @@ private fun EntryDialog(
     var typeMenu by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var pickPics by remember { mutableStateOf(false) }
+    val linkedFiles = links.filter { it.a == e.id || it.b == e.id }.map { if (it.a == e.id) it.b else it.a }.filter { f -> gallery.any { it.file == f } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
@@ -1646,10 +1690,25 @@ private fun EntryDialog(
                             Text("فتح الفصل ▶", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onOpenChapter(e.chapter) }.padding(8.dp))
                         }
                     }
+                    // pictures of the gallery (images / maps) tied to this information
+                    Text("🔗 صور من المعرض مربوطة بالمعلومة دي", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AddTile(Icons.Outlined.Link, "ربط بصورة", Modifier.size(110.dp)) { pickPics = true }
+                        linkedFiles.forEach { f ->
+                            Pic(File(dir, f), Modifier.size(110.dp).clip(MaterialTheme.shapes.medium).clickable { zoom = f }, 500, ContentScale.Crop)
+                        }
+                    }
                     Spacer(Modifier.height(24.dp))
                 }
             }
         }
+    }
+    if (pickPics) {
+        TickDialog(
+            dir, "اربط صور بالمعلومة",
+            gallery.map { Triple(it.file, it.title.ifBlank { "بدون اسم" }, it.file) },
+            linkedFiles.toSet(), { f -> onLinks(toggleLink(links, e.id, f)) }, { pickPics = false },
+        )
     }
     zoom?.let { f -> ZoomDialog(listOf(File(dir, f) to "")) { zoom = null } }
     if (confirmDelete) {
@@ -1672,10 +1731,12 @@ private fun GalleryPage(
     dir: File,
     list: List<RMangaInfo.Cap>,
     links: List<RMangaInfo.Link>,
+    entries: List<RMangaInfo.Entry>,
     onAdd: () -> Unit,
     onLinks: (List<RMangaInfo.Link>) -> Unit,
     onChange: (List<RMangaInfo.Cap>) -> Unit,
 ) {
+    var tying by remember { mutableStateOf<Int?>(null) } // picture index whose information links are being edited
     val selected = remember { mutableStateListOf<String>() } // file names
     var viewing by remember { mutableStateOf<Int?>(null) }
     var comparing by remember { mutableStateOf(false) }
@@ -1734,6 +1795,7 @@ private fun GalleryPage(
                             listOf(
                                 mi("تسمية") { renaming = i },
                                 mi("قص") { cropping = i },
+                                mi("ربط بمعلومة") { tying = i },
                                 mi("حذف") {
                                     File(dir, cap.file).delete()
                                     selected.remove(cap.file)
@@ -1767,7 +1829,26 @@ private fun GalleryPage(
             }
         }
     }
-    viewing?.let { idx -> list.getOrNull(idx)?.let { ZoomDialog(listOf(File(dir, it.file) to it.title)) { viewing = null } } }
+    tying?.let { idx ->
+        list.getOrNull(idx)?.let { cap ->
+            val mine = links.filter { it.a == cap.file || it.b == cap.file }.map { if (it.a == cap.file) it.b else it.a }.toSet()
+            TickDialog(
+                dir, "اربط الصورة بمعلومات",
+                entries.map { Triple(it.id, it.title.ifBlank { "معلومة بدون عنوان" }, null) },
+                mine, { id -> onLinks(toggleLink(links, cap.file, id)) }, { tying = null },
+            )
+        }
+    }
+    viewing?.let { idx ->
+        list.getOrNull(idx)?.let { cap ->
+            // the information tied to this picture is written under it
+            val info = links.filter { it.a == cap.file || it.b == cap.file }.mapNotNull { l ->
+                val id = if (l.a == cap.file) l.b else l.a
+                entries.firstOrNull { it.id == id }?.let { e -> e.title.ifBlank { "معلومة" } + (if (e.text.isNotBlank()) ": " + e.text.take(200) else "") }
+            }
+            ZoomDialog(listOf(File(dir, cap.file) to (listOf(cap.title) + info).filter { it.isNotBlank() }.joinToString("\n"))) { viewing = null }
+        }
+    }
     if (comparing) ZoomDialog(chosen.map { File(dir, it.file) to it.title }) { comparing = false }
     if (workspace) {
         CompareWorkspace(dir, chosen.map { it.file }, onClose = { workspace = false }) { name ->
@@ -2366,7 +2447,7 @@ private fun ZoomDialog(items: List<Pair<File, String>>, onClose: () -> Unit) {
                 items.forEach { (file, cap) ->
                     Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         ZoomPic(file, Modifier.weight(1f).fillMaxWidth())
-                        if (cap.isNotBlank()) Text(cap, color = Color.White, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(4.dp))
+                        if (cap.isNotBlank()) Text(cap, color = Color.White, fontSize = 12.sp, maxLines = 8, modifier = Modifier.padding(4.dp))
                     }
                 }
             }

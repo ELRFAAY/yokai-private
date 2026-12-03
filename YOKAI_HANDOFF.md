@@ -9,6 +9,9 @@
 ## NOW WORKING (Claude, 2 Dec 21:30): info list redesign + pictures inside info entries (owner dislikes the current look, I proposed layouts, waiting for his pick). Last built: NEWEST-186 run; NEWEST-187..194 NOT built yet (owner says بيلد)
 ## NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-211 — tie information to pictures (Claude, 3 Dec)
+- Owner 2 Dec 21:46: "اربط كلام معين بالصور". Uses the board `Link`s (node id = entry id / picture file): `TickDialog` (tick list), `toggleLink`. In an entry's editor: "🔗 صور من المعرض مربوطة بالمعلومة دي" strip + "ربط بصورة" tile; in the gallery picture ⋮ menu: "ربط بمانجا..."-style item "ربط بمعلومة"; the picture's full-screen view shows the linked information text under it (`ZoomDialog` caption now up to 8 lines). The ties also show as strings on the board. Not compiled; build started right after.
+
 ### NEWEST-210 — board: totally free zoom + pan (Claude, 3 Dec)
 Owner: "أتنقل براحتي، ما أكونش محدود بحاجة". `RMangaInfoActivity.kt` (`JointBoard` + `InvestigationPage`): `clampPan` no longer centres/locks the board, it only keeps a 96 px corner on screen; zoom range now `fit*0.15 .. 12x` (was `fit*0.8 .. 4x`); the fit/centre position is computed directly. NOT built yet. Still missing: his reference picture (ask again).
 
