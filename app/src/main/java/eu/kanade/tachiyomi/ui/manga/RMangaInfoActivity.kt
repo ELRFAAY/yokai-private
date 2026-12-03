@@ -83,6 +83,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -91,6 +92,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -385,13 +387,13 @@ private fun exportText(title: String, info: RMangaInfo.Info, chNotes: List<ChNot
 private fun buildNodes(info: RMangaInfo.Info, chNotes: List<ChNote>): List<Node> {
         val all = ArrayList<Node>()
         fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
-        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size))) }
-        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size))) }
-        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size))) }
+        info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size), it.type)) }
+        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size), "img")) }
+        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size), "map")) }
         // the notes written on chapters are pins too
         chNotes.forEach { c ->
             val cp = info.cpos[c.url]
-            all.add(Node("ch:" + c.url, c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name, null, c.text, cp?.first ?: -1f, cp?.second ?: -1f, def(all.size)))
+            all.add(Node("ch:" + c.url, c.number?.let { "فصل ${fmtChapterNumber(it)}" } ?: c.name, null, c.text, cp?.first ?: -1f, cp?.second ?: -1f, def(all.size), "ch"))
         }
     return all
 }
@@ -1301,7 +1303,7 @@ private fun CropDialog(dir: File, cap: RMangaInfo.Cap, onClose: () -> Unit, onDo
 
 private val LINK_COLORS = listOf(Color(0xFFD32F2F), Color(0xFF1976D2), Color(0xFF388E3C), Color(0xFFF9A825))
 
-private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset)
+private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "")
 
 /**
  * The INVESTIGATION mode (owner 2 Dec): a cork board with every note, picture and map of this manga pinned on it. Drag them around;
@@ -1336,6 +1338,22 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
     var pan by remember { mutableStateOf(Offset.Zero) }
     var fitTick by remember { mutableStateOf(0) }
     var arrangeAsk by remember { mutableStateOf(false) }
+    var editLink by remember { mutableStateOf<RMangaInfo.Link?>(null) }
+    var typeFilter by remember { mutableStateOf<String?>(null) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val selected = remember { mutableStateListOf<String>() }
+    var jointAsk by remember { mutableStateOf(false) }
+    var jointWith by remember { mutableStateOf<RMangaInfo.Rel?>(null) }
+    val labelPaint = remember(density) {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 13f * density
+            color = 0xFFFFFFFF.toInt()
+            textAlign = android.graphics.Paint.Align.CENTER
+            isFakeBoldText = true
+            setShadowLayer(4f * density, 0f, 0f, 0xFF000000.toInt())
+        }
+    }
     // a pin that has no saved place gets its first place once and for all (it used to be recomputed from its index, so pins shifted)
     LaunchedEffect(nodes) {
         var placed = false
@@ -1368,7 +1386,7 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 if (moveMode) "تحريك ✓" else "تحريك",
                 color = if (moveMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if (moveMode) FontWeight.Bold else FontWeight.Normal,
-                modifier = Modifier.clickable { moveMode = !moveMode; if (moveMode) { linkMode = false; first = null } }.padding(10.dp),
+                modifier = Modifier.clickable { moveMode = !moveMode; selected.clear(); if (moveMode) { linkMode = false; first = null } }.padding(10.dp),
             )
             Text(
                 if (linkMode) "ربط ✓" else "ربط",
@@ -1376,9 +1394,50 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 fontWeight = if (linkMode) FontWeight.Bold else FontWeight.Normal,
                 modifier = Modifier.clickable { linkMode = !linkMode; first = null; if (linkMode) moveMode = false }.padding(10.dp),
             )
+        }
+        // second row: tools (scrolls sideways when it does not fit)
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("ملاءمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { fitTick++ }.padding(10.dp))
             Text("ترتيب", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { if (nodes.isNotEmpty()) arrangeAsk = true }.padding(10.dp))
+            Text(
+                if (searchOpen) "بحث ✓" else "بحث",
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { searchOpen = !searchOpen; if (!searchOpen) query = "" }.padding(10.dp),
+            )
+            Text("تحقيق مشترك", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { jointAsk = true }.padding(10.dp))
             Text("قائمة", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { full = true }.padding(10.dp))
+            if (selected.isNotEmpty()) {
+                Text("إلغاء التحديد (${selected.size})", color = MaterialTheme.colorScheme.error, modifier = Modifier.clickable { selected.clear() }.padding(10.dp))
+            }
+        }
+        if (searchOpen) {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                label = { Text("دوّر في اللوحة") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            )
+        }
+        // third row: show one kind of pins only (the others fade)
+        val presentTypes = nodes.map { it.type }.distinct()
+        if (presentTypes.size > 1) {
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf<String?>(null) + presentTypes).forEach { t ->
+                    val name = when (t) {
+                        null -> "الكل"
+                        "img" -> "🖼 صور"
+                        "map" -> "🗺 خرائط"
+                        "ch" -> "💬 الفصول"
+                        else -> typeLabel(t)
+                    }
+                    Text(
+                        name,
+                        color = if (typeFilter == t) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.clip(CircleShape)
+                            .background(if (typeFilter == t) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { typeFilter = t }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
         if (nodes.isEmpty()) {
             Text(
@@ -1438,25 +1497,40 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             val ep = Offset((pb.x + 60f) * density, (pb.y + 6f) * density)
                             val mid = Offset((sp.x + ep.x) / 2f, (sp.y + ep.y) / 2f + 40f * density)
                             val path = Path().apply { moveTo(sp.x, sp.y); quadraticTo(mid.x, mid.y, ep.x, ep.y) }
-                            drawPath(path, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], style = Stroke(width = 3f * density, cap = StrokeCap.Round))
+                            val wdp = when (l.width) { 2 -> 5f; 3 -> 8f; else -> 3f }
+                            drawPath(path, LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)], style = Stroke(width = wdp * density, cap = StrokeCap.Round))
+                            if (l.label.isNotBlank()) {
+                                // the middle of the curve
+                                val mx = 0.25f * sp.x + 0.5f * mid.x + 0.25f * ep.x
+                                val my = 0.25f * sp.y + 0.5f * mid.y + 0.25f * ep.y
+                                drawContext.canvas.nativeCanvas.drawText(l.label, mx, my - 4f * density, labelPaint)
+                            }
                         }
                     }
                 }
                 nodes.forEach { n ->
                     val p = posOf(n)
                     val marked = first == n.id
+                    val q = query.trim()
+                    val matches = q.isNotEmpty() && (n.label.contains(q, true) || n.text.contains(q, true))
+                    val dim = (typeFilter != null && n.type != typeFilter) || (q.isNotEmpty() && !matches)
                     val isNote = n.file == null
                     val hasExt = info.ext.any { it.node == n.id }
                     Box(
                         modifier = Modifier
                             .absoluteOffset { IntOffset((p.x * density).roundToInt(), (p.y * density).roundToInt()) } // absolute: never mirrored, the drag and the strings are physical too
+                            .alpha(if (dim) 0.22f else 1f)
                             .size(width = if (isNote) 140.dp else 120.dp, height = if (isNote) 100.dp else 120.dp)
                             .background(if (n.id.startsWith("ch:")) Color(0xFFB3E5FC) else if (isNote) Color(0xFFFFF59D) else Color(0xFFFAFAFA))
                             .padding(5.dp)
                             .then(if (marked) Modifier.border(3.dp, Color(0xFFFF5252)) else Modifier)
-                            .pointerInput(n.id, linkMode, colorIdx) {
+                            .then(if (matches) Modifier.border(4.dp, Color(0xFFFFEB3B)) else Modifier)
+                            .then(if (selected.contains(n.id)) Modifier.border(4.dp, Color(0xFF00E5FF)) else Modifier)
+                            .pointerInput(n.id, linkMode, colorIdx, moveMode) {
                                 detectTapGestures(onTap = {
-                                    if (!linkMode) {
+                                    if (moveMode) {
+                                        if (selected.contains(n.id)) selected.remove(n.id) else selected.add(n.id)
+                                    } else if (!linkMode) {
                                         open = n.id
                                     } else {
                                         val f = first
@@ -1482,8 +1556,13 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                                     detectDragGestures(
                                         onDrag = { change, drag ->
                                             change.consume()
-                                            val cur = posOf(n)
-                                            pos[n.id] = Offset((cur.x + drag.x / density).coerceIn(0f, 760f), (cur.y + drag.y / density).coerceIn(0f, 1290f))
+                                            // a ticked pin moves together with all the other ticked pins
+                                            val ids = if (selected.contains(n.id)) selected.toList() else listOf(n.id)
+                                            ids.forEach { id ->
+                                                val nd = nodesNow.value.firstOrNull { it.id == id } ?: return@forEach
+                                                val cur = posOf(nd)
+                                                pos[id] = Offset((cur.x + drag.x / density).coerceIn(0f, 760f), (cur.y + drag.y / density).coerceIn(0f, 1290f))
+                                            }
                                         },
                                         onDragEnd = { saveAll() },
                                     )
@@ -1496,6 +1575,9 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             Text(n.text, color = Color(0xFF333333), fontSize = 11.sp, maxLines = 4)
                         }
                         if (hasExt) Text("↗", color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd))
+                        if (n.type == "char" || n.type == "power" || n.type == "place" || n.type == "event") {
+                            Text(typeLabel(n.type).substringBefore(' '), fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomStart))
+                        }
                         Box(
                             modifier = Modifier.align(Alignment.TopCenter).offset(y = (-9).dp).size(14.dp).clip(CircleShape)
                                 .background(Color(0xFFD32F2F)).border(1.dp, Color(0xFF8E0000), CircleShape),
@@ -1567,7 +1649,11 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                             val other = if (l.a == id) l.b else l.a
                             Row(modifier = Modifier.fillMaxWidth().clickable { open = other }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(LINK_COLORS[l.color.coerceIn(0, LINK_COLORS.size - 1)]))
-                                Text(labelOf(other), modifier = Modifier.padding(start = 8.dp))
+                                Text(
+                                    labelOf(other) + if (l.label.isNotBlank()) "  (${l.label})" else "",
+                                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                                )
+                                Text("✎", color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { editLink = l }.padding(8.dp))
                             }
                         }
                         exts.forEach { x ->
@@ -1582,6 +1668,54 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                 dismissButton = { TextButton(onClick = { crossFor = id; open = null }) { Text("ربط بمانجا تانية") } },
             )
         }
+    }
+
+    // edit one string: a word on it, thickness, colour, or cut it
+    editLink?.let { l ->
+        var label by remember(l) { mutableStateOf(l.label) }
+        var width by remember(l) { mutableStateOf(l.width) }
+        var color by remember(l) { mutableStateOf(l.color) }
+        AlertDialog(
+            onDismissRequest = { editLink = null },
+            title = { Text(labelOf(l.a) + " — " + labelOf(l.b)) },
+            text = {
+                Column {
+                    OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("كلمة على الخيط (مثلًا: السبب)") })
+                    Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf(1 to "رفيع", 2 to "وسط", 3 to "سميك").forEach { (w, name) ->
+                            Text(
+                                name,
+                                color = if (width == w) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (width == w) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.clickable { width = w }.padding(6.dp),
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LINK_COLORS.forEachIndexed { i, c ->
+                            Box(
+                                modifier = Modifier.size(28.dp).clip(CircleShape).background(c)
+                                    .then(if (i == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier)
+                                    .clickable { color = i },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val cur = infoNow.value.links
+                    update(infoNow.value.copy(links = cur.map { if (it == l) it.copy(label = label.trim(), width = width, color = color) else it }))
+                    editLink = null
+                }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    update(infoNow.value.copy(links = infoNow.value.links - l))
+                    editLink = null
+                }) { Text("قطع الخيط", color = MaterialTheme.colorScheme.error) }
+            },
+        )
     }
 
     // tie a pin to a pin of another manga (saved on both sides)
@@ -1740,7 +1874,7 @@ object RMangaInfo {
     data class Rel(val source: Long, val url: String, val title: String)
 
     /** A string between two nodes of this manga's board (node id = picture file name or note id); [color] indexes the string colours. */
-    data class Link(val a: String, val b: String, val color: Int = 0)
+    data class Link(val a: String, val b: String, val color: Int = 0, val label: String = "", val width: Int = 1)
 
     /** A string from a node here to a node of ANOTHER manga's board. */
     data class Ext(val node: String, val source: Long, val url: String, val title: String, val otherNode: String, val label: String)
@@ -1796,7 +1930,7 @@ object RMangaInfo {
         if (o.optString("notes").isNotBlank()) entries += Entry("ملاحظات", o.optString("notes"))
         val links = mutableListOf<Link>()
         val la = o.optJSONArray("links")
-        if (la != null) for (i in 0 until la.length()) la.optJSONArray(i)?.let { links += Link(it.optString(0), it.optString(1), it.optInt(2, 0)) }
+        if (la != null) for (i in 0 until la.length()) la.optJSONArray(i)?.let { links += Link(it.optString(0), it.optString(1), it.optInt(2, 0), it.optString(3, ""), it.optInt(4, 1)) }
         val ext = mutableListOf<Ext>()
         val xa = o.optJSONArray("ext")
         if (xa != null) for (i in 0 until xa.length()) xa.optJSONObject(i)?.let {
@@ -1827,7 +1961,7 @@ object RMangaInfo {
             fun capJson(c: Cap) = JSONObject().put("title", c.title).put("file", c.file).put("x", c.x.toDouble()).put("y", c.y.toDouble())
             o.put("maps", JSONArray().apply { info.maps.forEach { put(capJson(it)) } })
             o.put("images", JSONArray().apply { info.images.forEach { put(capJson(it)) } })
-            o.put("links", JSONArray().apply { info.links.forEach { put(JSONArray().put(it.a).put(it.b).put(it.color)) } })
+            o.put("links", JSONArray().apply { info.links.forEach { put(JSONArray().put(it.a).put(it.b).put(it.color).put(it.label).put(it.width)) } })
             File(dir, "info.json").writeText(o.toString())
         }
     }
