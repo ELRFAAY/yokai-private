@@ -4,14 +4,18 @@ import eu.kanade.tachiyomi.R
 
 /**
  * R: the little dragon grows with reading. Every chapter read is [XP_PER_CHAPTER] xp and every hour read is [XP_PER_HOUR] xp.
- * 12 stages (pictures r_lv_1 ... r_lv_12). The numbers are the first draft (not approved yet): change them here only.
+ * 12 stages with pictures (r_lv_1 ... r_lv_12) and 8 more levels without a new picture: the last level is [MAX_LEVEL] = 20. The numbers are the first draft (not approved yet): change them here only.
  */
 object RDragonLevel {
     // x10 of the first draft (owner approved): same pace for the old history, but numbers feel bigger
     const val XP_PER_CHAPTER = 10
     const val XP_PER_HOUR = 40
 
-    /** xp needed to START each level (index 0 = level 1). */
+    /** The last level (owner 4 Dec): 12 stages with pictures + 8 levels that reuse the last picture. */
+    const val MAX_LEVEL = 20
+    private const val MAX_EXTRA = MAX_LEVEL - 12
+
+    /** xp needed to START each level that has a picture (index 0 = level 1). */
     val STARTS = longArrayOf(0, 250, 1000, 3000, 8000, 20000, 45000, 90000, 150000, 250000, 400000, 700000)
 
     val PICTURES = intArrayOf(
@@ -30,7 +34,7 @@ object RDragonLevel {
         val progress get() = nextAt?.let { ((xp - levelStart).toFloat() / (it - levelStart)).coerceIn(0f, 1f) } ?: 1f
     }
 
-    /** After the last picture (level 12) the levels go on, each one needing 1.5x more than the one before (the bar never gets stuck). */
+    /** After the last picture (level 12) the levels go on up to [MAX_LEVEL], each one needing 1.5x more than the one before. */
     private const val EXTRA_GROWTH = 1.5
 
     /** xp that starts endless level number [k] after level 12 (k = 0 is level 12 itself). */
@@ -41,8 +45,8 @@ object RDragonLevel {
         for (i in STARTS.indices) if (xp >= STARTS[i]) level = i + 1
         if (level == STARTS.size) {
             var k = 0
-            while (k < 200 && xp >= extraStart(k + 1)) k++
-            return Info(level, xp, extraStart(k), extraStart(k + 1), k)
+            while (k < MAX_EXTRA && xp >= extraStart(k + 1)) k++
+            return Info(level, xp, extraStart(k), if (k < MAX_EXTRA) extraStart(k + 1) else null, k)
         }
         return Info(level, xp, STARTS[level - 1], STARTS.getOrNull(level))
     }

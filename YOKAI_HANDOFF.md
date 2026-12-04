@@ -8,12 +8,14 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
-## NOW WORKING (Claude, 4 Dec): levels up to 20 (NEWEST-219): `RDragonLevel` + the level screen text + What's New. Not building (the owner has to say "بيلد").
+## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-219: levels end at 20). NEWEST-216, 217 and 219 are pushed but NOT built (last green build 47206057660 has none of them). The owner has to say "بيلد".
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
 ### NEWEST-219 — owner input 4 Dec (recorded BEFORE the code): levels end at 20 (Claude)
 - Owner: his dragon level is now **18** (because of the endless levels added in NEWEST-202, XP ~10.99M) and the real maximum was 12. He wants the other levels added **up to level 20, level 20 = MAX**.
 - Plan: keep `RDragonLevel.STARTS` (12 stages with pictures) and make the extra levels finite: `MAX_LEVEL = 20`, levels 13..20 start at 700,000 x 1.5^k (13: 1.05M, 14: 1.575M, 15: 2.36M, 16: 3.54M, 17: 5.31M, 18: 7.97M, 19: 11.95M, 20: 17.9M); at 20 `nextAt == null` so the bar says MAX. His 10.99M stays level 18 (about 76% to 19). Levels 13..20 reuse the level-12 picture (no new art exists; the ladder grid keeps its 12 pictures). Note: with the x30 combo cap (NEWEST-205) about 300 XP per chapter is the most without a shield, so levels 19 and 20 are far unless a shield lifts the cap.
+- DONE (NOT compiled, NOT built): `RDragonLevel.kt`: `MAX_LEVEL = 20`, `MAX_EXTRA = 8`; `info()` stops at extra level 8 and then gives `nextAt = null` (bar shows MAX; the level screen says "وصلت لأعلى مستوى"); `RDragonLevelController` header is now "المستوى N من 20" for every level; What's New item `levels_20`. `level` is still capped at 12 so every picture index keeps working. Not changed: the ladder grid (12 pictures), the level up cheer (already compares `displayLevel`), the XP rules.
+- Not done / ideas: new pictures for 13..20 (the owner has none yet), titles/names per level, a ladder row text explaining that 13..20 reuse picture 12.
 
 ### NEWEST-218 — checked the 4 Dec cherry-picks on `r-00-5313`, repaired the handoff header (Claude, 4 Dec)
 - Context (owner): another account had worked on the frozen branch not knowing about the shared one; it moved its 3 commits here (`c076bdd`, `9a3bc8b`, `11e6fd1`, handoff `53c52e6` = NEWEST-217). I continued from its message.
