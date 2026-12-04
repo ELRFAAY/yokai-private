@@ -865,6 +865,15 @@ class RMascotView(context: Context) : View(context) {
                 }
             }
         }
+        if (!sage && tfStart == 0L && !sheet && !asleep && isFriday() && blanketT <= 0f) {
+            // R: on Friday he always keeps the Friday outfit (held, flying, blinking, wagging...), no flicker back to the plain green dragon
+            val typing = bubbleText != null && now < bubbleUntil && bubbleShown < (bubbleText?.length ?: 0)
+            val id = if (typing) SG_TALK[(bubbleShown % 3)] else R.drawable.r_sg0
+            tfBitmap(id)?.let {
+                bitmap = it
+                sheet = true
+            }
+        }
         if (sheet) frameSprite = true
         if (bitmap !== shownBitmap) {
             fromBitmap = shownBitmap
