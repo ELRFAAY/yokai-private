@@ -185,7 +185,11 @@ class RMangaInfoActivity : AppCompatActivity() {
                         else -> Unit
                     }
                     when (target) {
-                        "banner" -> update(info.copy(banner = names.first()))
+                        "banner" -> {
+                            // owner 5 Dec: every picked picture is ANOTHER banner (the first one fills an empty slot)
+                            if (info.banner.isBlank()) update(info.copy(banner = names.first(), moreBanners = info.moreBanners + names.drop(1)))
+                            else update(info.copy(moreBanners = info.moreBanners + names))
+                        }
                         "avatar" -> update(info.copy(avatar = names.first()))
                         "maps" -> update(info.copy(maps = info.maps + names.map { RMangaInfo.Cap("", it) }))
                         "images" -> update(info.copy(images = info.images + names.map { RMangaInfo.Cap("", it) }))
@@ -219,8 +223,26 @@ class RMangaInfoActivity : AppCompatActivity() {
                     Column(modifier = Modifier.fillMaxSize()) {
                         if (showLink) LinkMangaDialog(source, url, info, { update(it) }) { showLink = false }
                         // banner, with the round picture on its bottom edge (middle) and the name under it
-                        Box(modifier = Modifier.fillMaxWidth().height(160.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                            if (info.banner.isNotBlank()) Pic(File(dir, info.banner), Modifier.fillMaxSize(), 1400, ContentScale.Crop)
+                        // owner 5 Dec: any number of banners (swipe), each shown WHOLE at its real shape (never cropped); a very tall one is shrunk to fit half the screen
+                        val banners = info.banners
+                        val bannerPager = rememberPagerState(pageCount = { maxOf(1, banners.size) })
+                        val aspects = remember(banners) { banners.map { RMangaInfo.aspect(File(dir, it)) } }
+                        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+                        val curAspect = aspects.getOrNull(bannerPager.currentPage)
+                        val wantH = if (curAspect == null) 160.dp else minOf((cfg.screenWidthDp / curAspect).dp, (cfg.screenHeightDp * 0.5f).dp)
+                        val headH by androidx.compose.animation.core.animateDpAsState(wantH, label = "bannerH")
+                        Box(modifier = Modifier.fillMaxWidth().height(headH).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            if (banners.isNotEmpty()) HorizontalPager(state = bannerPager, modifier = Modifier.fillMaxSize()) { pg ->
+                                banners.getOrNull(pg)?.let { Pic(File(dir, it), Modifier.fillMaxSize(), 1400, ContentScale.Fit) }
+                            }
+                            if (banners.size > 1) Row(
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                banners.indices.forEach { d ->
+                                    Box(Modifier.size(if (d == bannerPager.currentPage) 8.dp else 6.dp).clip(CircleShape).background(Color.White.copy(alpha = if (d == bannerPager.currentPage) 0.95f else 0.5f)))
+                                }
+                            }
                             Row(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Scrim { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White, modifier = Modifier.clickable { finish() }.padding(10.dp)) }
                                 Spacer(Modifier.weight(1f))
@@ -230,14 +252,22 @@ class RMangaInfoActivity : AppCompatActivity() {
                                 Box {
                                     Scrim { Icon(Icons.Filled.MoreVert, null, tint = Color.White, modifier = Modifier.clickable { headMenu = true }.padding(10.dp)) }
                                     DropdownMenu(expanded = headMenu, onDismissRequest = { headMenu = false }) {
-                                        DropdownMenuItem(text = { Text(if (info.banner.isBlank()) "إضافة بانر" else "تغيير البانر") }, onClick = { headMenu = false; target = "banner"; picker.launch("image/*") })
+                                        DropdownMenuItem(text = { Text("إضافة بانر (أكتر من واحد)") }, onClick = { headMenu = false; target = "banner"; picker.launch("image/*") })
                                         DropdownMenuItem(text = { Text(if (info.avatar.isBlank()) "إضافة صورة المانجا" else "تغيير صورة المانجا") }, onClick = { headMenu = false; target = "avatar"; picker.launch("image/*") })
                                         DropdownMenuItem(text = { Text("عرض التحقيق كامل / نصّ الشاشة") }, onClick = { headMenu = false; boardFull = true })
                                         DropdownMenuItem(text = { Text("تصدير PDF (مشاركة)") }, onClick = { headMenu = false; sharePdf(dir, title, info, chNotes) })
                                         DropdownMenuItem(text = { Text("تصدير كملف نصي (مشاركة)") }, onClick = { headMenu = false; shareText(title, info, chNotes) })
                                         DropdownMenuItem(text = { Text("نسخة ⓘ كاملة (ملف zip)") }, onClick = { headMenu = false; shareZip(dir, title) })
                                         DropdownMenuItem(text = { Text("استيراد نسخة ⓘ (دمج)") }, onClick = { headMenu = false; zipPicker.launch("*/*") })
-                                        if (info.banner.isNotBlank()) DropdownMenuItem(text = { Text("إزالة البانر") }, onClick = { headMenu = false; File(dir, info.banner).delete(); update(info.copy(banner = "")) })
+                                        if (banners.isNotEmpty()) DropdownMenuItem(text = { Text(if (banners.size > 1) "إزالة البانر ده" else "إزالة البانر") }, onClick = {
+                                            headMenu = false
+                                            val gone = banners.getOrNull(bannerPager.currentPage)
+                                            if (gone != null) {
+                                                File(dir, gone).delete()
+                                                val rest = banners.filter { it != gone }
+                                                update(info.copy(banner = rest.firstOrNull().orEmpty(), moreBanners = rest.drop(1)))
+                                            }
+                                        })
                                         if (info.avatar.isNotBlank()) DropdownMenuItem(text = { Text("إزالة صورة المانجا") }, onClick = { headMenu = false; File(dir, info.avatar).delete(); update(info.copy(avatar = "")) })
                                     }
                                 }
@@ -2700,6 +2730,13 @@ private fun Pic(file: File, modifier: Modifier, max: Int, scale: ContentScale) {
 }
 
 object RMangaInfo {
+    /** width / height of a stored picture without loading it (1.0 if it cannot be read) */
+    fun aspect(file: File): Float = runCatching {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, o)
+        if (o.outWidth > 0 && o.outHeight > 0) o.outWidth.toFloat() / o.outHeight else 1f
+    }.getOrDefault(1f)
+
     /** x / y = the picture's place on the investigation board in dp (-1 = not placed yet) */
     data class Cap(val title: String, val file: String, val x: Float = -1f, val y: Float = -1f)
     data class Entry(
@@ -2740,7 +2777,11 @@ object RMangaInfo {
         val title: String = "",
         val source: Long = 0L,
         val url: String = "",
-    )
+        /** owner 5 Dec: more banners after the first one ([banner]); the header swipes between them, each at its real shape */
+        val moreBanners: List<String> = emptyList(),
+    ) {
+        val banners: List<String> get() = listOfNotNull(banner.ifBlank { null }) + moreBanners.filter { it.isNotBlank() }
+    }
 
     fun key(source: Long, url: String) = "${source}_${Integer.toHexString(url.hashCode())}"
 
@@ -2787,7 +2828,8 @@ object RMangaInfo {
         o.optJSONArray("related")?.let { ra -> for (i in 0 until ra.length()) ra.optJSONObject(i)?.let { related += Rel(it.optLong("source"), it.optString("url"), it.optString("title")) } }
         val cpos = HashMap<String, Pair<Float, Float>>()
         o.optJSONObject("cpos")?.let { co -> co.keys().forEach { k -> co.optJSONArray(k)?.let { a -> cpos[k] = a.optDouble(0).toFloat() to a.optDouble(1).toFloat() } } }
-        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, cpos, related, o.optString("title"), o.optLong("source"), o.optString("url"))
+        Info(o.optString("banner"), o.optString("avatar"), entries, caps("maps"), caps("images"), links, ext, cpos, related, o.optString("title"), o.optLong("source"), o.optString("url"),
+            o.optJSONArray("moreBanners")?.let { ba -> (0 until ba.length()).map { k -> ba.optString(k) } }.orEmpty())
     }.getOrDefault(Info())
 
     fun save(dir: File, info: Info) {
@@ -2795,6 +2837,7 @@ object RMangaInfo {
             dir.mkdirs()
             val o = JSONObject()
             o.put("banner", info.banner)
+            o.put("moreBanners", JSONArray().apply { info.moreBanners.forEach { put(it) } })
             o.put("avatar", info.avatar)
             o.put("title", info.title)
             o.put("related", JSONArray().apply { info.related.forEach { put(JSONObject().put("source", it.source).put("url", it.url).put("title", it.title)) } })
@@ -2883,6 +2926,8 @@ object RMangaInfo {
             tmp.listFiles()?.filter { it.isFile && it.name != "info.json" && !File(dir, it.name).exists() }?.forEach { it.copyTo(File(dir, it.name)) }
             val merged = cur.copy(
                 banner = cur.banner.ifBlank { inc.banner },
+                moreBanners = (cur.moreBanners + (if (cur.banner.isNotBlank()) listOf(inc.banner) else emptyList()) + inc.moreBanners)
+                    .filter { it.isNotBlank() && it != (cur.banner.ifBlank { inc.banner }) }.distinct(),
                 avatar = cur.avatar.ifBlank { inc.avatar },
                 entries = cur.entries + inc.entries.filter { e -> cur.entries.none { it.id == e.id } },
                 maps = cur.maps + inc.maps.filter { c -> cur.maps.none { it.file == c.file } },
