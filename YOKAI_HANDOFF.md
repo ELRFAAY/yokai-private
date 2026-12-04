@@ -11,6 +11,11 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-221 — owner input 4 Dec: the little dragon has ONE fixed size everywhere, no setting (Claude)
+- Owner: after green build 47325361126 he said the size is unchanged and he does NOT want anything in Settings to control it: the size must be constant in every state and equal to the size on the home screen.
+- Done (written, NOT built): `RDragonLevel.DRAGON_DP = 83` (= the old default 72 x level factor 1.15 at max level). `RMascotView.refreshSize` sets `half = DRAGON_DP/2*density` (no pref, no level factor); reader (`ReaderActivity` both `sizeDp`), `RReactions.hang` use the same constant; the Settings > R row "حجم التنين الصغير" is removed; `RDragonLevel.sizeFactor` deleted. `PreferencesHelper.rDragonSize()` stays unused (old saved value ignored). What's New item `dragon_fixed_size`.
+- If his old setting was NOT the default 72, the home size may differ a little from what he saw: ask for a screenshot and change `DRAGON_DP`.
+
 ### NEWEST-220 — owner input 4 Dec: STOP the levels-to-20 work, it is reverted (Claude)
 - Owner: stop the 20 levels now and take them out of the current build; continue with other work. He will give ALL the level pictures (13..20 forms) at once, and only then the levels get done. No half version in between.
 - Done: reverted the code of `de11b64` (NEWEST-219) in `RDragonLevel.kt`, `RDragonLevelController.kt`, `RWhatsNewActivity.kt` (the `levels_20` item is gone). So levels are back to the NEWEST-202 behaviour (12 picture stages, then endless levels; his XP ~10.99M shows level 18). The NEWEST-219 text above stays as history of the plan only.

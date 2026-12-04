@@ -84,6 +84,6 @@ object RDragonLevel {
         return String.format(java.util.Locale.US, if (d >= 100) "%.0f%s" else if (d >= 10) "%.1f%s" else "%.2f%s", d, units[i])
     }
 
-    /** How much bigger the floating dragon is at a level: 0.80 at level 1, 1.15 at level 12 (smooth). */
-    fun sizeFactor(level: Int): Float = 0.80f + (level - 1) * (0.35f / 11f)
+    /** ONE fixed size (dp) of the little dragon in every state and screen (owner 4 Dec): the size he had on the home screen (72 x 1.15). No setting, no level factor. */
+    const val DRAGON_DP = 83
 }

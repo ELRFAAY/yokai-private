@@ -389,15 +389,6 @@ class SettingsRController : SettingsLegacyController() {
                 preferences.rReaderDrop().changesIn(viewScope) { isEnabled = it }
             }
 
-            intListPreference(activity) {
-                bindTo(preferences.rDragonSize())
-                title = "حجم التنين الصغير"
-                rIcon(R.drawable.ic_tune_24dp)
-                // one value for the home screen AND the reader (also the stick scene): always exactly the same size
-                entries = listOf("صغير جداً (٤٨)", "صغير (٦٠)", "متوسط (٧٢)", "كبير (٨٨)", "كبير جداً (١١٠)", "ضخم (١٤٠)")
-                entryValues = listOf(48, 60, 72, 88, 110, 140)
-            }
-
             switchPreference {
                 bindTo(preferences.rMascotSound())
                 title = "صوت التنين الصغير"

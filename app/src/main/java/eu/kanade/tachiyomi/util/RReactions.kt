@@ -70,7 +70,7 @@ object RReactions {
     fun hang(activity: Activity) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         // the SAME size as the little dragon (Settings > R > size): his picture box is that many dp, the dragon fills ~87% of it
-        val dragonDp = runCatching { Injekt.get<PreferencesHelper>().rDragonSize().get() }.getOrDefault(64).coerceIn(40, 160)
+        val dragonDp = RDragonLevel.DRAGON_DP
         val h = (dragonDp * 0.87f).dpToPx.toInt()
         val w = (h * 330f / 372f).toInt()
         val lineOff = (h * 0.03f) // the fist sits on the very top edge of the picture

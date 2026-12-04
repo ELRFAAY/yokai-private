@@ -369,7 +369,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 sceneOn = { preferences.rReaderCobraScene().get() },
                 sceneEvery = { preferences.rReaderCobraSceneEvery().get() },
                 sceneV2On = { preferences.rSceneV2().get() },
-                sizeDp = { preferences.rDragonSize().get() },
+                sizeDp = { eu.kanade.tachiyomi.util.RDragonLevel.DRAGON_DP },
             ).also { view ->
                 binding.root.addView(
                     view,
@@ -392,7 +392,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     preferences.rReaderDrop().get() && !preferences.rDragonsOff().get() && !preferences.rHammerMode().get()
                 },
                 canShow = { !menuVisible && viewer != null && !isFinishing && !isDestroyed },
-                sizeDp = { preferences.rDragonSize().get() },
+                sizeDp = { eu.kanade.tachiyomi.util.RDragonLevel.DRAGON_DP },
                 afterMinutes = { preferences.rReaderDropMinutes().get() },
             ).also { view ->
                 binding.root.addView(

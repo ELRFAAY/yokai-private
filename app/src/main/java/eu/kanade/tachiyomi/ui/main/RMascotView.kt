@@ -72,7 +72,7 @@ class RMascotView(context: Context) : View(context) {
     }
 
     private val density = resources.displayMetrics.density
-    // half of the little dragon's size. Settings > R > size (r_dragon_size), the same value the reader uses; refreshed every frame
+    // half of the little dragon's size: fixed (RDragonLevel.DRAGON_DP), the same everywhere
     private var half = 36f * density
 
     private var wornKey: String? = null // set on the first frame (prefs is declared further down)
@@ -86,9 +86,8 @@ class RMascotView(context: Context) : View(context) {
             faces = loadFaces()
             sageFaces = loadSage()
         }
-        // the dragon grows with reading: x0.80 at level 1 up to x1.15 at level 12 (RDragonLevel)
-        half = prefs.rDragonSize().get().coerceIn(40, 160) / 2f * density *
-            eu.kanade.tachiyomi.util.RDragonLevel.sizeFactor(eu.kanade.tachiyomi.util.RDragonLevel.info(eu.kanade.tachiyomi.util.RDragonLevel.totalXp(prefs)).level)
+        // owner 4 Dec: ONE fixed size in every state, no setting and no level factor
+        half = eu.kanade.tachiyomi.util.RDragonLevel.DRAGON_DP / 2f * density
     }
 
     /** Extra height of the current costume above the normal dragon (tall hats): the speech bubble sits above it. */
