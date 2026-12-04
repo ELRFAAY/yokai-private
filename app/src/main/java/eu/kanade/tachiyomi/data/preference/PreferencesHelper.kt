@@ -469,6 +469,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rVerticalNav() = preferenceStore.getBoolean("r_vertical_nav", true)
 
     /** Reader: card with the time spent in the chapter you just finished, shown between chapters. */
+    fun rChapterDhikr() = preferenceStore.getBoolean("r_chapter_dhikr", true)
+
     fun rChapterTimeCard() = preferenceStore.getBoolean("r_chapter_time_card", true)
 
     /** Library: pin manga to the top of their category (selection menu action, pin marker on the title). */
