@@ -33,6 +33,9 @@ SHEETS = {
     'SG0': ('SG0-friday-anchor-567610.jpg', 1, 1, 'r_sg0', ()),
     'SG2': ('SG2-friday-poses-4x3-567608.jpg', 4, 3, 'r_sg2_', (7,)),
     'SG3': ('SG3-friday-faces-4x3-567609.jpg', 4, 3, 'r_sg3_', ()),
+    # 4 Dec 2026: Friday outfit WITHOUT beads (the owner's new model): poses (idle x4, wave x3 + rest, hands together x4) and 12 faces
+    'FN2': ('../new-sheets-2026-11-29/R08_SG2_friday_poses_no_beads_1795943455692.jpg', 4, 3, 'r_fn2_', ()),
+    'FN3': ('../new-sheets-2026-11-29/R05_SG3_friday_faces_no_beads.jpg', 4, 3, 'r_fn3_', ()),
 }
 
 
