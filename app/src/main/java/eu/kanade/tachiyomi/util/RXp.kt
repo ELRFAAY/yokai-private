@@ -75,9 +75,12 @@ object RXp {
     /** Without the shield the multiplier never goes above this (owner 2 Dec: "x30 at most, with the shield it goes on"). */
     const val MAX_FREE_MULTIPLIER = 30L
 
+    /** With the shield the cap is lifted, but only up to this (owner 4 Dec: the XP exploded to 1.7e18 after ~57 chapters in a row with the shield): x100 and it stops. */
+    const val MAX_SHIELD_MULTIPLIER = 100L
+
     fun multiplier(count: Int, uncapped: Boolean = false): Float {
         val raw = (1L shl (count - 1).coerceIn(0, MAX_DOUBLINGS)).toFloat()
-        return if (uncapped) raw else minOf(raw, MAX_FREE_MULTIPLIER.toFloat())
+        return minOf(raw, (if (uncapped) MAX_SHIELD_MULTIPLIER else MAX_FREE_MULTIPLIER).toFloat())
     }
 
     /** The multiplier of the running combo as it is now (reads the saved "shield lifted the cap" flag). */
@@ -90,7 +93,7 @@ object RXp {
     /** XP of the [count]-th chapter of a session: 10, 20, 40, 80 ... (Long). */
     fun gainFor(count: Int, uncapped: Boolean = false): Long {
         val raw = RDragonLevel.XP_PER_CHAPTER.toLong() shl (count - 1).coerceIn(0, MAX_DOUBLINGS)
-        return if (uncapped) raw else minOf(raw, RDragonLevel.XP_PER_CHAPTER * MAX_FREE_MULTIPLIER)
+        return minOf(raw, RDragonLevel.XP_PER_CHAPTER * (if (uncapped) MAX_SHIELD_MULTIPLIER else MAX_FREE_MULTIPLIER))
     }
 
     /** Keeps a running combo alive while the owner does something else in the reader (e.g. opens the chapter list): refreshes the time of the last read. */
