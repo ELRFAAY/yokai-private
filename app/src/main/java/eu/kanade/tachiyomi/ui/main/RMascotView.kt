@@ -748,9 +748,21 @@ class RMascotView(context: Context) : View(context) {
             }
         }
         if (!sage && tfStart == 0L && !sheet && !asleep && isFriday() && blanketT <= 0f) {
-            // R: on Friday he always keeps the Friday outfit (held, flying, blinking, wagging...), no flicker back to the plain green dragon
+            // R: Friday outfit (no beads, sheets FN2 poses + FN3 faces) in EVERY state: held, flying, blinking, talking, waving...
             val typing = bubbleText != null && now < bubbleUntil && bubbleShown < (bubbleText?.length ?: 0)
-            val id = if (typing) SG_TALK[(bubbleShown % 3)] else R.drawable.r_sg0
+            val id = when {
+                mood == Mood.BLINK -> FN3[5] // eyes closed
+                mood == Mood.SCARED || mood == Mood.HURT || mood == Mood.BACK -> FN3[8] // surprised
+                mood == Mood.DIZZY -> FN3[10] // sleepy / dizzy
+                mood == Mood.SAD -> FN3[9]
+                typing -> FN3_TALK[bubbleShown % 3]
+                now < waveUntil -> FN2_WAVE[((now / 160L) % FN2_WAVE.size).toInt()]
+                now < cheerUntil -> FN3[(if ((now / 200L) % 2L == 0L) 6 else 7)] // laughing
+                now < tongueUntil -> FN3[11] // wink
+                now < yawnUntil -> FN3[4]
+                (now / 1000L) % 9L == 8L && now >= happyUntil -> FN2_WAVE[((now / 160L) % FN2_WAVE.size).toInt()] // the small hello every few seconds
+                else -> FN2[((now / 1400L) % 4L).toInt()] // calm: the four idle poses
+            }
             tfBitmap(id)?.let {
                 bitmap = it
                 sheet = true
@@ -1489,6 +1501,11 @@ class RMascotView(context: Context) : View(context) {
             intArrayOf(R.drawable.r_sf_4, R.drawable.r_sf_5, R.drawable.r_sf_6, R.drawable.r_sf_7),
             intArrayOf(R.drawable.r_sf_8, R.drawable.r_sf_9, R.drawable.r_sf_10, R.drawable.r_sf_11),
         )
+        private fun fn2(i: Int) = intArrayOf(R.drawable.r_fn2_0, R.drawable.r_fn2_1, R.drawable.r_fn2_2, R.drawable.r_fn2_3, R.drawable.r_fn2_4, R.drawable.r_fn2_5, R.drawable.r_fn2_6, R.drawable.r_fn2_7, R.drawable.r_fn2_8, R.drawable.r_fn2_9, R.drawable.r_fn2_10, R.drawable.r_fn2_11)[i]
+        val FN2 = intArrayOf(fn2(0), fn2(1), fn2(2), fn2(3))
+        val FN2_WAVE = intArrayOf(fn2(4), fn2(5), fn2(6), fn2(5))
+        val FN3 = intArrayOf(R.drawable.r_fn3_0, R.drawable.r_fn3_1, R.drawable.r_fn3_2, R.drawable.r_fn3_3, R.drawable.r_fn3_4, R.drawable.r_fn3_5, R.drawable.r_fn3_6, R.drawable.r_fn3_7, R.drawable.r_fn3_8, R.drawable.r_fn3_9, R.drawable.r_fn3_10, R.drawable.r_fn3_11)
+        val FN3_TALK = intArrayOf(FN3[0], FN3[2], FN3[1])
         val SG_TALK = intArrayOf(R.drawable.r_sg3_0, R.drawable.r_sg3_2, R.drawable.r_sg3_1)
 
         // sentences are the owner's drafts, not approved yet
