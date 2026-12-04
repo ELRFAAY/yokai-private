@@ -8,8 +8,15 @@
 >
 > **TARGET LOOK (owner 30 Nov):** the dragon style the owner wants everywhere = the NEW small sticker style (see `branding/inventory-2026-11-30/TARGET-LOOK-owner-screenshot-bye-sticker.jpg`: round hood, big eyes, thick clean outline). Anything in the BIG bulky old cobra style (reader cobra/wise cobra scenes, drop dragon, chapter-sleep dragon, profile power cobra: places P1, P2, P4, P5 of `branding/inventory-2026-11-30/INVENTORY_OLD_DRAGON_PLACES.md`) is to be changed to this look.
 
-## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-219: levels end at 20). NEWEST-216, 217 and 219 are pushed but NOT built (last green build 47206057660 has none of them). The owner has to say "بيلد".
+## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
+
+### NEWEST-220 — owner input 4 Dec: STOP the levels-to-20 work, it is reverted (Claude)
+- Owner: stop the 20 levels now and take them out of the current build; continue with other work. He will give ALL the level pictures (13..20 forms) at once, and only then the levels get done. No half version in between.
+- Done: reverted the code of `de11b64` (NEWEST-219) in `RDragonLevel.kt`, `RDragonLevelController.kt`, `RWhatsNewActivity.kt` (the `levels_20` item is gone). So levels are back to the NEWEST-202 behaviour (12 picture stages, then endless levels; his XP ~10.99M shows level 18). The NEWEST-219 text above stays as history of the plan only.
+- Build `47322765736` (de11b64, contained levels 20) was cancelled and a new one dispatched on the revert commit.
+- Prompts for the new dragon forms 13..20 were given to him in chat (no aura / halo / glow / smoke / flames / sparkles: they break the cutout; edit ONE image at a time starting from level 12). Pictures not received yet. When they arrive: record them in `branding/` first, cut them like the other sheets, then redo levels 13..20.
+- Standing owner rule (4 Dec): every finished thing goes into the in-app "الجديد والتجارب" list (`RWhatsNew.items`) in the ORDER it was added (not alphabetical), so he can mark tested / not tested. Missing items right now: dhikr between chapters, Friday no-beads outfit, dragon size/crop fix (NEWEST-217). Asked him whether to add them and flip the order to oldest-first; waiting for the answer.
 
 ### NEWEST-219 — owner input 4 Dec (recorded BEFORE the code): levels end at 20 (Claude)
 - Owner: his dragon level is now **18** (because of the endless levels added in NEWEST-202, XP ~10.99M) and the real maximum was 12. He wants the other levels added **up to level 20, level 20 = MAX**.
