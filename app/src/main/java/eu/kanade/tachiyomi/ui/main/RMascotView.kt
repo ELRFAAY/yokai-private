@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewConfiguration
 import android.view.animation.AnimationUtils
 import eu.kanade.tachiyomi.R
@@ -74,7 +75,17 @@ class RMascotView(context: Context) : View(context) {
     // half of the little dragon's size. Settings > R > size (r_dragon_size), the same value the reader uses; refreshed every frame
     private var half = 36f * density
 
+    private var wornKey: String? = null // set on the first frame (prefs is declared further down)
+
     private fun refreshSize() {
+        // owner 2 Dec: the frames are drawn once, so a newly equipped accessory never showed on the home dragon until the app restarted
+        val worn = runCatching { prefs.rShopCobra().get() }.getOrDefault("")
+        if (wornKey == null) wornKey = worn
+        if (worn != wornKey) {
+            wornKey = worn
+            faces = loadFaces()
+            sageFaces = loadSage()
+        }
         // the dragon grows with reading: x0.80 at level 1 up to x1.15 at level 12 (RDragonLevel)
         half = prefs.rDragonSize().get().coerceIn(40, 160) / 2f * density *
             eu.kanade.tachiyomi.util.RDragonLevel.sizeFactor(eu.kanade.tachiyomi.util.RDragonLevel.info(eu.kanade.tachiyomi.util.RDragonLevel.totalXp(prefs)).level)
@@ -85,12 +96,14 @@ class RMascotView(context: Context) : View(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private fun load(id: Int): Bitmap? = try {
-        BitmapFactory.decodeResource(resources, id)
+        eu.kanade.tachiyomi.util.RAccessories.decode(context, id)
     } catch (e: Throwable) {
         null
     }
 
-    private val faces: Map<Mood, Bitmap?> = mapOf(
+    private var faces: Map<Mood, Bitmap?> = loadFaces()
+
+    private fun loadFaces(): Map<Mood, Bitmap?> = mapOf(
         Mood.HAPPY to load(R.drawable.r_mascot_happy),
         Mood.HURT to load(R.drawable.r_mascot_hurt),
         Mood.SCARED to load(R.drawable.r_mascot_scared),
@@ -101,8 +114,10 @@ class RMascotView(context: Context) : View(context) {
     )
 
     // the wise old snake (hat and beard): sometimes shows up when you tap, and gives useless advice
-    private val sageFaces: Map<Mood, Bitmap?> by lazy {
-        mapOf(
+    private var sageFaces: Map<Mood, Bitmap?> = loadSage()
+
+    private fun loadSage(): Map<Mood, Bitmap?> {
+        return mapOf(
             // all from the owner's p5 wise-dragon sheet (branding/tools/make_sheets_2026_11_21b.py)
             Mood.HAPPY to load(R.drawable.r_sage_happy),
             Mood.HURT to load(R.drawable.r_sage_hurt),
@@ -353,9 +368,12 @@ class RMascotView(context: Context) : View(context) {
         welcomeGapMs = -1L
         prefs.rLastOpenMs().set(System.currentTimeMillis())
         if (state != State.IDLE || tfStart != 0L) return
-        enterStart = now
+        // R: the dragon does not drop in / fall when the app opens (owner 29 Nov): he is simply there, waves and talks.
+        // The old drop-in only runs with the "السقطة والنزول في الشاشة الرئيسية" switch.
+        val drop = prefs.rMascotHomeFall().get()
+        if (drop) enterStart = now
         waveUntil = now + 2400L
-        if (prefs.rWelcomeE2().get()) {
+        if (drop && prefs.rWelcomeE2().get()) {
             e2Start = now
             e2LandAt = 0L
         }
@@ -404,8 +422,11 @@ class RMascotView(context: Context) : View(context) {
     private var wanderX = Float.NaN
     private var wanderY = Float.NaN
     private var nextWanderAt = 0L
-    private fun homeX() = if (wanderX.isNaN()) baseHomeX() else wanderX.coerceIn(half + 8f * density, max(half + 8f * density, width - half - 8f * density))
-    private fun homeY() = if (wanderY.isNaN()) baseHomeY() else wanderY.coerceIn(minY(), maxY())
+    // R (owner 2 Dec): when no empty spot exists he tucks half-way behind the screen edge, see-through, and can still be dragged out
+    private var tucked = false
+    private var tuckA = 1f
+    private fun homeX() = if (tucked && !wanderX.isNaN()) wanderX else if (wanderX.isNaN()) baseHomeX() else wanderX.coerceIn(half + 8f * density, max(half + 8f * density, width - half - 8f * density))
+    private fun homeY() = if (tucked && !wanderY.isNaN()) wanderY.coerceIn(minY(), maxY()) else if (wanderY.isNaN()) baseHomeY() else wanderY.coerceIn(minY(), maxY())
 
     /** Every 25-60 s of quiet he picks another safe spot (the existing glide-home code then walks him there smoothly). */
     private fun wander(now: Long) {
@@ -419,6 +440,8 @@ class RMascotView(context: Context) : View(context) {
         val top = minY()
         val bottom = maxY()
         val mid = (top + bottom) / 2f
+        if (prefs.rMascotSmartPark().get() && smartPark(left, right, top, bottom)) return
+        tucked = false
         // safe spots: both edges at the top / middle / bottom of the free area (never under the toolbar or the bottom bar)
         val spots = listOf(
             Pair(baseHomeX(), baseHomeY()),
@@ -430,6 +453,88 @@ class RMascotView(context: Context) : View(context) {
         val pick = spots.randomOrNull() ?: return
         wanderX = pick.first
         wanderY = pick.second
+    }
+
+    /** Every text and picture on the screen (leaf views), in this view's coordinates: the places the dragon must not stand on. */
+    private fun busyRects(): List<RectF> {
+        val out = ArrayList<RectF>()
+        val root = rootView as? ViewGroup ?: return out
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        val screenArea = resources.displayMetrics.let { it.widthPixels.toFloat() * it.heightPixels }
+        val r = android.graphics.Rect()
+        fun walk(v: View) {
+            if (v === this || v.visibility != VISIBLE || v.alpha < 0.05f) return
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) walk(v.getChildAt(i))
+                return
+            }
+            val busy = (v is android.widget.TextView && !v.text.isNullOrBlank()) || v is android.widget.ImageView
+            if (!busy || !v.getGlobalVisibleRect(r)) return
+            if (r.width().toFloat() * r.height() > screenArea * 0.5f) return // a backdrop, not content
+            out.add(RectF(r.left - loc[0].toFloat(), r.top - loc[1].toFloat(), r.right - loc[0].toFloat(), r.bottom - loc[1].toFloat()))
+        }
+        walk(root)
+        return out
+    }
+
+    private fun overlapArea(rects: List<RectF>, l: Float, t: Float, r: Float, b: Float): Float {
+        var sum = 0f
+        for (q in rects) {
+            val w = min(r, q.right) - max(l, q.left)
+            val h = min(b, q.bottom) - max(t, q.top)
+            if (w > 0f && h > 0f) sum += w * h
+        }
+        return sum
+    }
+
+    /**
+     * Looks for an EMPTY place (no text, no cover) big enough for him and walks there. When there is none he tucks half-way behind
+     * the nearer screen edge, see-through, where he stays draggable. Returns false when nothing could be decided (the old fixed spots are used).
+     */
+    private fun smartPark(left: Float, right: Float, top: Float, bottom: Float): Boolean {
+        val rects = try { busyRects() } catch (e: Throwable) { return false }
+        if (rects.isEmpty()) return false
+        val size = half * 1.7f
+        val area = size * size
+        val step = size * 0.6f
+        var best: Pair<Float, Float>? = null
+        val free = ArrayList<Pair<Float, Float>>()
+        var cx = left
+        while (cx <= right) {
+            var cy = top
+            while (cy <= bottom) {
+                if (overlapArea(rects, cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f) < area * 0.02f &&
+                    hypot(cx - x, cy - y) > 90f * density
+                ) free.add(cx to cy)
+                cy += step
+            }
+            cx += step
+        }
+        if (free.isNotEmpty()) {
+            // one of the nearest few (so he does not cross the whole screen every time)
+            best = free.sortedBy { hypot(it.first - x, it.second - y) }.take(4).random()
+            tucked = false
+            wanderX = best.first
+            wanderY = best.second
+            return true
+        }
+        // no free place: the edge strip with the least stuff in it
+        var bestSide = 0
+        var bestY = top
+        var bestOv = Float.MAX_VALUE
+        var cy = top
+        while (cy <= bottom) {
+            val lo = overlapArea(rects, 0f, cy - size / 2f, size * 0.5f, cy + size / 2f)
+            val ro = overlapArea(rects, width - size * 0.5f, cy - size / 2f, width.toFloat(), cy + size / 2f)
+            if (lo < bestOv) { bestOv = lo; bestSide = 0; bestY = cy }
+            if (ro < bestOv) { bestOv = ro; bestSide = 1; bestY = cy }
+            cy += step
+        }
+        tucked = true
+        wanderX = if (bestSide == 0) -half * 0.35f else width + half * 0.35f
+        wanderY = bestY
+        return true
     }
 
     private fun minY() = half + 24f * density
@@ -587,6 +692,7 @@ class RMascotView(context: Context) : View(context) {
         }
 
         updateLook(now, dt)
+        tuckA += ((if (tucked) 0.55f else 1f) - tuckA) * (1f - exp(-dt * 4f))
 
         val iterator = dots.iterator()
         while (iterator.hasNext()) {
@@ -600,7 +706,7 @@ class RMascotView(context: Context) : View(context) {
     private fun fallGag(now: Long, dt: Float) {
         if (fallPhase == 0) {
             if (nextFallAt == 0L) nextFallAt = now + 60_000L + (Math.random() * 60_000L).toLong()
-            if (!prefs.rMascotFall().get() || !isShown || state != State.IDLE || asleep || tfStart != 0L || enterStart != 0L) return
+            if (!prefs.rMascotHomeFall().get() || !prefs.rMascotFall().get() || !isShown || state != State.IDLE || asleep || tfStart != 0L || enterStart != 0L) return
             if (now < nextFallAt || now - lastActiveAt < 20_000L) return
             // start at the top, right where it lives, then drop
             x = homeX()
@@ -711,6 +817,10 @@ class RMascotView(context: Context) : View(context) {
                 e2LandAt = 0L
             }
         }
+        if (!sage && tfStart == 0L && state == State.IDLE && !asleep && now < stickerUntil) {
+            bitmap = stickerBmp ?: bitmap // he turned into the reaction sticker (feel)
+            frameSprite = true
+        }
         if (!sage && tfStart == 0L && state == State.GRABBED && !moved && !asleep) {
             bitmap = (if ((now / 200L) % 2L == 0L) fist1Bmp else fist2Bmp) ?: bitmap // angry fists while he is held
             frameSprite = true
@@ -740,7 +850,15 @@ class RMascotView(context: Context) : View(context) {
             } else if (mood == Mood.HAPPY && !frameSprite && isFriday()) {
                 // Friday outfit (SG0); the mouth moves with the words (SG3: 0 closed smile, 1 small o, 2 open smile)
                 val typing = bubbleText != null && now < bubbleUntil && bubbleShown < (bubbleText?.length ?: 0)
-                val id = if (typing) SG_TALK[(bubbleShown % 3)] else R.drawable.r_sg0
+                val id = if (prefs.rFridayFrames().get()) {
+                    // step 6: new outfit without beads, animated: idle breathing, wave while talking, bow (blessing) while a phrase is shown
+                    val bubbling = bubbleText != null && now < bubbleUntil
+                    when {
+                        typing -> FRI[4 + (bubbleShown / 2) % 4]
+                        bubbling -> FRI[8 + ((now / 600L) % 4).toInt()]
+                        else -> FRI[FRI_IDLE[((now / 500L) % FRI_IDLE.size).toInt()]]
+                    }
+                } else if (typing) SG_TALK[(bubbleShown % 3)] else R.drawable.r_sg0
                 tfBitmap(id)?.let {
                     bitmap = it
                     sheet = true
@@ -751,17 +869,17 @@ class RMascotView(context: Context) : View(context) {
             // R: Friday outfit (no beads, sheets FN2 poses + FN3 faces) in EVERY state: held, flying, blinking, talking, waving...
             val typing = bubbleText != null && now < bubbleUntil && bubbleShown < (bubbleText?.length ?: 0)
             val id = when {
-                mood == Mood.BLINK -> FN3[5] // eyes closed
-                mood == Mood.SCARED || mood == Mood.HURT || mood == Mood.BACK -> FN3[8] // surprised
-                mood == Mood.DIZZY -> FN3[10] // sleepy / dizzy
+                mood == Mood.BLINK -> FN3[5]
+                mood == Mood.SCARED || mood == Mood.HURT || mood == Mood.BACK -> FN3[8]
+                mood == Mood.DIZZY -> FN3[10]
                 mood == Mood.SAD -> FN3[9]
                 typing -> FN3_TALK[bubbleShown % 3]
                 now < waveUntil -> FN2_WAVE[((now / 160L) % FN2_WAVE.size).toInt()]
-                now < cheerUntil -> FN3[(if ((now / 200L) % 2L == 0L) 6 else 7)] // laughing
-                now < tongueUntil -> FN3[11] // wink
+                now < cheerUntil -> FN3[(if ((now / 200L) % 2L == 0L) 6 else 7)]
+                now < tongueUntil -> FN3[11]
                 now < yawnUntil -> FN3[4]
-                (now / 1000L) % 9L == 8L && now >= happyUntil -> FN2_WAVE[((now / 160L) % FN2_WAVE.size).toInt()] // the small hello every few seconds
-                else -> FN2[((now / 1400L) % 4L).toInt()] // calm: the four idle poses
+                (now / 1000L) % 9L == 8L && now >= happyUntil -> FN2_WAVE[((now / 160L) % FN2_WAVE.size).toInt()]
+                else -> FN2[((now / 1400L) % 4L).toInt()]
             }
             tfBitmap(id)?.let {
                 bitmap = it
@@ -910,6 +1028,30 @@ class RMascotView(context: Context) : View(context) {
      * R: the dragon gives a (random, joking) opinion when the owner opens a manga page. It looks at nothing: no
      * ratings, no lists, no websites; the owner asked for exactly that.
      */
+    private var stickerBmp: Bitmap? = null
+    private var stickerUntil = 0L
+
+    /**
+     * Owner 1 Dec: NO big sticker over the screen: the little dragon HIMSELF turns into the reaction (`r_mst_<name>` = the sticker re-set on his own 384 px
+     * canvas: same size, same place). Names: angry, cheer, heart, coffee, bye ... (any `r_re_*`). Returns false when he cannot show it
+     * (hidden, Friday outfit, wise-dragon mode, asleep or busy): then nothing is shown.
+     */
+    fun feel(kind: String, holdMs: Long = 4000L): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (visibility != VISIBLE || width == 0 || isFriday() || now < sageUntil) return false
+        val id = resources.getIdentifier("r_mst_$kind", "drawable", context.packageName)
+        if (id == 0) return false
+        val bmp = load(id) ?: return false
+        stickerBmp = bmp
+        stickerUntil = now + holdMs
+        when (kind) {
+            "angry" -> say(listOf("ضيّعت السلسلة! 😤", "كنا ماشيين حلو.. ليه وقفت؟!", "يا ساتر.. السلسلة اتقطعت! 😠", "إنت بتهزّر؟! كمّل قراية!").random(), 2500L)
+            "cheer" -> say(listOf("عاش! مستوى جديد! 🎉", "برافو عليك يا بطل! 👏", "كده نبقى اتفقنا! 🔥").random(), 2500L)
+        }
+        invalidate()
+        return true
+    }
+
     fun reactToManga() {
         val now = SystemClock.uptimeMillis()
         if (positioned && prefs.rMascotGreet().get() && !isFriday() && now - lastGreetAt > 30_000L) {
@@ -1097,6 +1239,11 @@ class RMascotView(context: Context) : View(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!positioned || tfStart != 0L || hypot(event.x - x, event.y - y) > half * 1.1f) return false
+                if (tucked) { // pulled out of his hiding place: back to normal, he walks home later
+                    tucked = false
+                    wanderX = Float.NaN
+                    wanderY = Float.NaN
+                }
                 state = State.GRABBED
                 grabDx = x - event.x
                 grabDy = y - event.y
@@ -1268,11 +1415,23 @@ class RMascotView(context: Context) : View(context) {
         }
         if (tfBmp == null && blanketT > 0f) {
             // in bed: lie down -> blanket up -> asleep (the picture already has its zzz); waking shows the blanket picture
-            tfBmp = when {
-                !asleep -> bedCover
-                blanketT < 0.35f -> bedLie
-                blanketT < 0.8f -> bedCover
-                else -> bedSleep
+            if (prefs.rBedCap().get()) {
+                // R (step 5): the bed with the night cap (S07 sheet): lies down (0) -> blanket up (1) -> asleep: a slow loop that breathes / snores
+                val idx = when {
+                    !asleep -> 1
+                    blanketT < 0.35f -> 0
+                    blanketT < 0.8f -> 1
+                    else -> BED_CAP_LOOP[((SystemClock.uptimeMillis() / 1500L) % BED_CAP_LOOP.size).toInt()]
+                }
+                tfBmp = tfBitmap(BED_CAP[idx])
+                if (asleep) postInvalidateOnAnimation()
+            } else {
+                tfBmp = when {
+                    !asleep -> bedCover
+                    blanketT < 0.35f -> bedLie
+                    blanketT < 0.8f -> bedCover
+                    else -> bedSleep
+                }
             }
         }
         // R: the look the owner put on the dragon (costume or stage picture) replaces every normal frame
@@ -1306,8 +1465,7 @@ class RMascotView(context: Context) : View(context) {
             // R: never let the dragon's head be cut by the status bar (home spot is near the top of the screen)
             val st = androidx.core.view.ViewCompat.getRootWindowInsets(this)
                 ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())?.top ?: 0
-            val top = y - half - headroom
-            shiftTarget = (st + 6f * density - top).coerceAtLeast(0f)
+            shiftTarget = (st + 6f * density - (y - half - headroom)).coerceAtLeast(0f)
         }
         tfShift += (shiftTarget - tfShift) * 0.16f
         if (tfShift < 0.5f && shiftTarget == 0f) tfShift = 0f
@@ -1353,10 +1511,10 @@ class RMascotView(context: Context) : View(context) {
             dest.set(-half, -half, half, half)
         }
         if (previous != null) {
-            bitmapPaint.alpha = 255
+            bitmapPaint.alpha = (tuckA * 255f).toInt().coerceIn(0, 255)
             canvas.drawBitmap(previous, null, dest, bitmapPaint)
         }
-        bitmapPaint.alpha = (fade * 255f).toInt().coerceIn(0, 255)
+        bitmapPaint.alpha = (fade * tuckA * 255f).toInt().coerceIn(0, 255)
         canvas.drawBitmap(current, null, dest, bitmapPaint)
         bitmapPaint.alpha = 255
         canvas.restore()
@@ -1501,9 +1659,17 @@ class RMascotView(context: Context) : View(context) {
             intArrayOf(R.drawable.r_sf_4, R.drawable.r_sf_5, R.drawable.r_sf_6, R.drawable.r_sf_7),
             intArrayOf(R.drawable.r_sf_8, R.drawable.r_sf_9, R.drawable.r_sf_10, R.drawable.r_sf_11),
         )
-        private fun fn2(i: Int) = intArrayOf(R.drawable.r_fn2_0, R.drawable.r_fn2_1, R.drawable.r_fn2_2, R.drawable.r_fn2_3, R.drawable.r_fn2_4, R.drawable.r_fn2_5, R.drawable.r_fn2_6, R.drawable.r_fn2_7, R.drawable.r_fn2_8, R.drawable.r_fn2_9, R.drawable.r_fn2_10, R.drawable.r_fn2_11)[i]
-        val FN2 = intArrayOf(fn2(0), fn2(1), fn2(2), fn2(3))
-        val FN2_WAVE = intArrayOf(fn2(4), fn2(5), fn2(6), fn2(5))
+        // bed with the night cap (sheet S07 of 2026-11-29, files r_bedcap_0..5): 0 lies, 1 hands on the quilt, 2 / 3 / 5 asleep, 4 snores
+        val BED_CAP = intArrayOf(R.drawable.r_bedcap_0, R.drawable.r_bedcap_1, R.drawable.r_bedcap_2, R.drawable.r_bedcap_3, R.drawable.r_bedcap_4, R.drawable.r_bedcap_5)
+        val BED_CAP_LOOP = intArrayOf(2, 3, 3, 4, 3, 5)
+        /** step 6: the 12 frames of the new Friday outfit (rows: idle breathing 0-3, wave 4-7, bow 8-11) */
+        val FRI = intArrayOf(
+            R.drawable.r_fri_1, R.drawable.r_fri_2, R.drawable.r_fri_3, R.drawable.r_fri_4, R.drawable.r_fri_5, R.drawable.r_fri_6,
+            R.drawable.r_fri_7, R.drawable.r_fri_8, R.drawable.r_fri_9, R.drawable.r_fri_10, R.drawable.r_fri_11, R.drawable.r_fri_12,
+        )
+        val FRI_IDLE = intArrayOf(0, 1, 2, 3, 2, 1)
+        val FN2 = intArrayOf(R.drawable.r_fn2_0, R.drawable.r_fn2_1, R.drawable.r_fn2_2, R.drawable.r_fn2_3)
+        val FN2_WAVE = intArrayOf(R.drawable.r_fn2_4, R.drawable.r_fn2_5, R.drawable.r_fn2_6, R.drawable.r_fn2_5)
         val FN3 = intArrayOf(R.drawable.r_fn3_0, R.drawable.r_fn3_1, R.drawable.r_fn3_2, R.drawable.r_fn3_3, R.drawable.r_fn3_4, R.drawable.r_fn3_5, R.drawable.r_fn3_6, R.drawable.r_fn3_7, R.drawable.r_fn3_8, R.drawable.r_fn3_9, R.drawable.r_fn3_10, R.drawable.r_fn3_11)
         val FN3_TALK = intArrayOf(FN3[0], FN3[2], FN3[1])
         val SG_TALK = intArrayOf(R.drawable.r_sg3_0, R.drawable.r_sg3_2, R.drawable.r_sg3_1)
