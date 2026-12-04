@@ -4,7 +4,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import java.time.LocalDate
 
 /**
- * R: the coin shop. Coins = 1 per 1000 XP ([RDragonLevel.goldBalance]); spending adds to `rGoldSpent`, XP and level never drop.
+ * R: the shop. Prices are in blue STARS (1 per 1000 XP, [RDragonLevel.starBalance]); spending adds to `rGoldSpent`, XP and level never drop. 1000 stars become a gold coin.
  * Kinds: consumables (booster, combo shield, chest re-roll), a stackable pack (+5 favourite slots, max 3), and cosmetics
  * (profile frame, title, reader counter theme) that are bought once and then equipped / unequipped.
  */
@@ -100,7 +100,7 @@ object RShop {
         if (it.group != Group.BOOST && owned(prefs, it.id)) return "عندك ده بالفعل"
         if (it.id == "fav" && prefs.rExtraFav().get() >= MAX_FAV_PACKS) return "وصلت للحد الأقصى"
         if (it.id == "reroll" && RChest.available(prefs)) return "صندوق النهارده لسه مقفول، افتحه الأول"
-        if (balance(prefs) < it.price) return "عملاتك مش كفاية (محتاج ${it.price})"
+        if (balance(prefs) < it.price) return "نجومك مش كفاية (محتاج ${it.price})"
         prefs.rGoldSpent().set(prefs.rGoldSpent().get() + it.price)
         when (it.id) {
             "boost" -> prefs.rBoostStock().set(prefs.rBoostStock().get() + 1) // goes to the bag; switched on from the chapter card (tap the dragon)

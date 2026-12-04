@@ -67,9 +67,27 @@ object RDragonLevel {
     /** Gold COINS ever earned: 1 per 1000 XP of the whole history. It is a currency (a shop comes later), not XP. */
     fun gold(xp: Long): Long = xp / 1000L
 
-    /** Coins the owner can spend now = earned - spent. */
-    fun goldBalance(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long =
+    // owner 5 Dec: the old "coin" is now the BLUE STAR (1 per 1000 XP, spent in the shop). Every 1000 stars turn into 1 GOLD coin and LEAVE the star
+    // balance, so the star number never gets huge. Derived (nothing extra is stored), so it heals itself when the XP is corrected. The level still
+    // comes from the lifetime XP, which is never spent.
+    const val STARS_PER_GOLD = 1000L
+
+    /** Stars earned from XP minus stars spent in the shop, BEFORE the 1000-stars-to-gold step. */
+    private fun starBase(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long =
         (gold(totalXp(prefs)) - prefs.rGoldSpent().get()).coerceAtLeast(0L)
+
+    /** Stars the owner can spend now (always below 1000, the rest became gold coins). */
+    fun starBalance(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long = starBase(prefs) % STARS_PER_GOLD
+
+    /** Gold coins made so far from stars. */
+    fun goldCoinsEarned(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long = starBase(prefs) / STARS_PER_GOLD
+
+    /** Gold coins the owner can spend now. */
+    fun goldCoinBalance(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long =
+        (goldCoinsEarned(prefs) - prefs.rGoldCoinsSpent().get()).coerceAtLeast(0L)
+
+    /** Kept for old callers: the spendable stars. */
+    fun goldBalance(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long = starBalance(prefs)
 
     /** The whole number with separators (400,000), no K/M shortening. */
     fun full(v: Long): String = String.format(java.util.Locale.US, "%,d", v)

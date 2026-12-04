@@ -355,6 +355,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rDragonXpL() = preferenceStore.getLong("r_dragon_xp_l", 0L) // total XP, unlimited (Long); the Int `r_dragon_xp` is only read once to migrate
     fun rDragonXpBonusL() = preferenceStore.getLong("r_dragon_xp_bonus_l", 0L) // combo + badges + chest XP, unlimited
     fun rGoldSpent() = preferenceStore.getLong("r_gold_spent", 0L) // gold coins spent in the (future) shop; balance = XP/1000 - spent
+    fun rGoldCoinsSpent() = preferenceStore.getLong("r_gold2_spent", 0L) // GOLD coins (made from stars, 1000 stars = 1) spent in the shop
     fun rDragonXpBonus() = preferenceStore.getInt("r_dragon_xp_bonus", 0)
     fun rXpCounter() = preferenceStore.getBoolean("r_xp_counter", true)
     fun rHammerMode() = preferenceStore.getBoolean("r_hammer_mode", false)

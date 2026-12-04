@@ -86,10 +86,10 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
             setStroke((1.2f * density).toInt(), 0xAAFFC53D.toInt())
         }
         coinPill.addView(
-            ImageView(activity).apply { setImageDrawable(eu.kanade.tachiyomi.ui.more.RXpBadge.coin(activity)) },
+            ImageView(activity).apply { setImageDrawable(eu.kanade.tachiyomi.ui.more.RXpBadge.star(activity)) },
             LayoutParams((28 * density).toInt(), (28 * density).toInt()),
         )
-        coinLabel.setTextColor(0xFFFFD866.toInt())
+        coinLabel.setTextColor(0xFF8FD3FF.toInt())
         coinLabel.textSize = 14f
         coinLabel.setTypeface(coinLabel.typeface, android.graphics.Typeface.BOLD)
         coinLabel.textDirection = TEXT_DIRECTION_LTR
@@ -153,7 +153,7 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
         handler.removeCallbacks(hide)
         label.text = fmt(total - gain)
         val prefs = uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>()
-        coinLabel.text = eu.kanade.tachiyomi.util.RDragonLevel.full(eu.kanade.tachiyomi.util.RDragonLevel.goldBalance(prefs)) + " عملة"
+        coinLabel.text = eu.kanade.tachiyomi.util.RDragonLevel.full(eu.kanade.tachiyomi.util.RDragonLevel.starBalance(prefs)) + " نجمة"
         visibility = VISIBLE
         animate().alpha(1f).setDuration(200L).start()
         spinning = true

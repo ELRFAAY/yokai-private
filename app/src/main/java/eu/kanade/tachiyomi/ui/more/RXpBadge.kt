@@ -42,6 +42,13 @@ object RXpBadge {
         return (if (id != 0) androidx.core.content.ContextCompat.getDrawable(context, id) else null) ?: BadgeDrawable(tier(level))
     }
 
+    /** The blue star coin (the main currency since 5 Dec). */
+    fun star(context: android.content.Context): Drawable {
+        val id = context.resources.getIdentifier("r_badge_xp", "drawable", context.packageName)
+        return (if (id != 0) androidx.core.content.ContextCompat.getDrawable(context, id) else null) ?: coin(context)
+    }
+
+    /** The gold coin (made from 1000 stars). */
     fun coin(context: android.content.Context): Drawable {
         val id = context.resources.getIdentifier("r_coin_gold", "drawable", context.packageName)
         return (if (id != 0) androidx.core.content.ContextCompat.getDrawable(context, id) else null) ?: CoinDrawable()

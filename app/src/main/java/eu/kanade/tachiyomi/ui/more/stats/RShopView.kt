@@ -34,11 +34,11 @@ object RShopView {
             background = GradientDrawable().apply { cornerRadius = dp(ctx, 14f).toFloat(); setColor(0xFF1F4D2E.toInt()) }
         }
         val coinRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        coinRow.addView(ImageView(ctx).apply { setImageDrawable(RXpBadge.coin(ctx)) }, LinearLayout.LayoutParams(dp(ctx, 32f), dp(ctx, 32f)))
+        coinRow.addView(ImageView(ctx).apply { setImageDrawable(RXpBadge.star(ctx)) }, LinearLayout.LayoutParams(dp(ctx, 32f), dp(ctx, 32f)))
         coinRow.addView(
             TextView(ctx).apply {
-                text = "${RDragonLevel.full(RShop.balance(prefs))} عملة"
-                setTextColor(0xFFFFD866.toInt())
+                text = "${RDragonLevel.full(RShop.balance(prefs))} نجمة" + RDragonLevel.goldCoinBalance(prefs).let { if (it > 0) "   ·   ${RDragonLevel.full(it)} عملة ذهبية" else "" }
+                setTextColor(0xFF8FD3FF.toInt())
                 textSize = 18f
                 setTypeface(typeface, Typeface.BOLD)
                 textDirection = android.view.View.TEXT_DIRECTION_LTR
@@ -150,19 +150,19 @@ object RShopView {
                     else -> {
                         val missing = it.price - RShop.balance(prefs)
                         text = "${it.price}"
-                        icon = RXpBadge.coin(ctx)
+                        icon = RXpBadge.star(ctx)
                         iconTint = null
                         iconSize = dp(ctx, 20f)
                         if (missing > 0) {
                             // not enough coins: the button is dimmed and says how many are missing
                             alpha = 0.55f
-                            setOnClickListener { _ -> Toast.makeText(ctx, "ناقصك $missing عملة", Toast.LENGTH_SHORT).show() }
+                            setOnClickListener { _ -> Toast.makeText(ctx, "ناقصك $missing نجمة", Toast.LENGTH_SHORT).show() }
                         } else {
                             // ask first, so a stray tap never spends coins
                             setOnClickListener { _ ->
                                 com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
                                     .setTitle(it.name)
-                                    .setMessage("هتدفع ${it.price} عملة، ويفضل معاك ${RDragonLevel.full(RShop.balance(prefs) - it.price)}. تكمّل؟")
+                                    .setMessage("هتدفع ${it.price} نجمة، ويفضل معاك ${RDragonLevel.full(RShop.balance(prefs) - it.price)}. تكمّل؟")
                                     .setPositiveButton("اشتري") { _, _ ->
                                         Toast.makeText(ctx, RShop.buy(prefs, it), Toast.LENGTH_SHORT).show()
                                         refresh()

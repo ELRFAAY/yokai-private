@@ -65,15 +65,20 @@ class RGoldXpRow(context: Context, xp: Long, textColor: Int, small: Boolean = fa
 
         // 2) gold coins under it
         val prefs = Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>()
-        val coins = RDragonLevel.goldBalance(prefs)
+        val stars = RDragonLevel.starBalance(prefs)
+        val goldCoins = RDragonLevel.goldCoinBalance(prefs)
         val toNext = 1000L - xp % 1000L
         addView(
-            line(RXpBadge.coin(context), "${RDragonLevel.full(coins)} عملة", 0xAAFFC53D.toInt()),
+            line(RXpBadge.star(context), "${RDragonLevel.full(stars)} نجمة", 0xAA4FC3F7.toInt()),
+            LayoutParams(if (small) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (5 * d).toInt() },
+        )
+        addView(
+            line(RXpBadge.coin(context), "${RDragonLevel.full(goldCoins)} عملة ذهبية", 0xAAFFC53D.toInt()),
             LayoutParams(if (small) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (5 * d).toInt() },
         )
         addView(
             TextView(context).apply {
-                text = "$toNext XP للعملة الجاية"
+                text = "$toNext XP للنجمة الجاية"
                 setTextColor(textColor)
                 alpha = 0.75f
                 textSize = 11f
