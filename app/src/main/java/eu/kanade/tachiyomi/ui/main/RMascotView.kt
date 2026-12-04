@@ -1281,6 +1281,13 @@ class RMascotView(context: Context) : View(context) {
                 shiftTarget = (statusTop + 12f * density - topEdge).coerceAtLeast(0f)
             }
         }
+        if (shiftTarget == 0f && tfStart == 0L) {
+            // R: never let the dragon's head be cut by the status bar (home spot is near the top of the screen)
+            val st = androidx.core.view.ViewCompat.getRootWindowInsets(this)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())?.top ?: 0
+            val top = y - half - headroom
+            shiftTarget = (st + 6f * density - top).coerceAtLeast(0f)
+        }
         tfShift += (shiftTarget - tfShift) * 0.16f
         if (tfShift < 0.5f && shiftTarget == 0f) tfShift = 0f
         if (tfShift > 0f) postInvalidateOnAnimation()
@@ -1298,7 +1305,8 @@ class RMascotView(context: Context) : View(context) {
         canvas.scale(scaleXSpring.value * (1f - breath * 0.5f), scaleYSpring.value * (1f + breath))
         if (tfBmp != null && wornFit) {
             // a stage picture: fit into the dragon's square, bottom on the same line
-            val k = minOf(half * 2f / tfBmp.width, half * 2f / tfBmp.height)
+            // R: stage pictures fill their whole square while the normal face has ~12% empty margin: shrink them to look the same size
+            val k = minOf(half * 2f / tfBmp.width, half * 2f / tfBmp.height) * 0.82f
             val w2 = tfBmp.width * k / 2f
             dest.set(-w2, half - tfBmp.height * k, w2, half)
         } else if (tfBmp != null && tfCostume) {

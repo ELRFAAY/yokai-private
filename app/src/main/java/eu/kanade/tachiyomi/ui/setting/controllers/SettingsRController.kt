@@ -97,6 +97,12 @@ class SettingsRController : SettingsLegacyController() {
             }
 
             switchPreference {
+                bindTo(preferences.rChapterDhikr())
+                title = "الذكر بين الفصول"
+                summary = "يظهر «سبحان الله وبحمده سبحان الله العظيم» بين كل فصل والتاني. عند الإيقاف: بدون."
+            }
+
+            switchPreference {
                 bindTo(preferences.rChapterTimeCard())
                 title = "بطاقة مدة الفصل"
                 rIcon(R.drawable.ic_progress_clock_24dp)

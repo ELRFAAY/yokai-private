@@ -75,6 +75,8 @@ fun ChapterTransition(
     val chapterGap = missingChapterCount(transition)
 
     ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+      Column {
+        RDhikr()
         when (transition) {
             is ChapterTransition.Prev -> {
                 TransitionText(
@@ -108,6 +110,7 @@ fun ChapterTransition(
             }
         }
     }
+      }
 }
 
 @Composable
@@ -319,6 +322,20 @@ private val CardColor: CardColors
     )
 
 private val VerticalSpacerSize = 24.dp
+
+/** R: the dhikr shown in the gap between every chapter and the next (Settings > R, `r_chapter_dhikr`). */
+@Composable
+private fun RDhikr() {
+    val on = remember { runCatching { Injekt.get<PreferencesHelper>().rChapterDhikr().get() }.getOrDefault(true) }
+    if (!on) return
+    Text(
+        text = "سبحان الله وبحمده سبحان الله العظيم",
+        style = MaterialTheme.typography.titleMedium,
+        color = Color(0xFF8BC34A),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(vertical = VerticalSpacerSize / 2),
+    )
+}
 
 /** The little snake points at how long you spent in the chapter you just finished. */
 @Composable
