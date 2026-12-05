@@ -506,8 +506,13 @@ private fun buildNodes(info: RMangaInfo.Info, chNotes: List<ChNote>): List<Node>
         val all = ArrayList<Node>()
         fun def(i: Int) = Offset(16f + (i % 3) * 150f, 24f + (i / 3) * 150f)
         info.entries.forEach { all.add(Node(it.id, it.title.ifBlank { "ملاحظة" }, null, it.text, it.x, it.y, def(all.size), it.type, pic = it.pics.firstOrNull())) }
-        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size), "img")) }
-        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size), "map")) }
+        // owner 5 Dec: a picture tied (by a string) to an information entry shows that entry's words on the picture itself
+        fun captionOf(file: String): String = info.links.mapNotNull { l ->
+            val other = if (l.a == file) l.b else if (l.b == file) l.a else return@mapNotNull null
+            info.entries.firstOrNull { it.id == other }?.let { e -> e.title.ifBlank { "ملاحظة" } + (if (e.text.isNotBlank()) ": " + e.text.trim().replace('\n', ' ') else "") }
+        }.distinct().take(2).joinToString("\n")
+        info.images.forEach { all.add(Node(it.file, it.title.ifBlank { "صورة" }, it.file, "", it.x, it.y, def(all.size), "img", caption = captionOf(it.file))) }
+        info.maps.forEach { all.add(Node(it.file, it.title.ifBlank { "خريطة" }, it.file, "", it.x, it.y, def(all.size), "map", caption = captionOf(it.file))) }
         // the notes written on chapters are pins too
         chNotes.forEach { c ->
             val cp = info.cpos[c.url]
@@ -587,6 +592,14 @@ private fun renderBoard(dir: File, info: RMangaInfo.Info, chNotes: List<ChNote>)
             decodeScaled(File(dir, file), 400)?.let { b ->
                 drawCrop(c, b, android.graphics.RectF(l + pad, t + pad, l + w - pad, t + h - pad), picPaint)
                 b.recycle()
+            }
+            if (n.caption.isNotBlank()) {
+                val cp = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 9f * s }
+                val lay = android.text.StaticLayout.Builder.obtain(n.caption, 0, n.caption.length, cp, (w - 2 * pad - 4f * s).toInt().coerceAtLeast(10))
+                    .setMaxLines(3).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+                val top = t + h - pad - lay.height - 3f * s
+                c.drawRect(l + pad, top, l + w - pad, t + h - pad, android.graphics.Paint().apply { color = 0xB3000000.toInt() })
+                c.save(); c.translate(l + pad + 2f * s, top + 1.5f * s); lay.draw(c); c.restore()
             }
         } else {
             val iw = (w - 2 * pad).toInt()
@@ -2087,7 +2100,7 @@ private val LINK_COLORS = listOf(
     Color(0xFFB0BEC5),
 )
 
-private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "", val side: Int = 0, val pic: String? = null)
+private class Node(val id: String, val label: String, val file: String?, val text: String, val x: Float, val y: Float, val def: Offset, val type: String = "", val side: Int = 0, val pic: String? = null, val caption: String = "")
 
 /**
  * The INVESTIGATION mode (owner 2 Dec): a cork board with every note, picture and map of this manga pinned on it. Drag them around;
@@ -2380,8 +2393,14 @@ private fun InvestigationPage(dir: File, info: RMangaInfo.Info, chNotes: List<Ch
                                 }
                             },
                     ) {
-                        if (n.file != null) Pic(File(dir, n.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
-                        else Column {
+                        if (n.file != null) {
+                            Pic(File(dir, n.file), Modifier.fillMaxSize(), 400, ContentScale.Crop)
+                            if (n.caption.isNotBlank()) Text(
+                                n.caption, color = Color.White, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 3,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xB3000000)).padding(horizontal = 3.dp, vertical = 2.dp),
+                            )
+                        } else Column {
                             // owner 3 Dec: the note's first picture shows on its pin
                             if (n.pic != null) Pic(File(dir, n.pic), Modifier.fillMaxWidth().height(50.dp), 300, ContentScale.Crop)
                             Text(n.label, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)

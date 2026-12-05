@@ -11,6 +11,9 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-233 — linked info text shown on the picture pin (Claude, 5 Dec)
+- Owner: when a picture is tied to an information entry, both should show on the board OR the words on the picture; I chose the words ON the picture (the entry is already its own pin with the string). `buildNodes`: `Node.caption` = titles+text of the entries tied by a link to a picture/map (max 2); the board draws a translucent black strip with it at the bottom of the pin (3 lines max); `renderBoard` (PDF) draws the same. Entry pins unchanged. Untested (CI only).
+
 ### NEWEST-232 — star = 1M XP, gold coin = 100 billion stars (Claude, 5 Dec)
 - UPDATE (owner "ابدأ" to my proposal): `RDragonLevel.XP_PER_STAR = 1,000,000` (`gold(xp)`), `STARS_PER_GOLD = 100,000,000,000`; `RGoldXpRow` "XP للنجمة الجاية" uses XP_PER_STAR. With 8e18 XP: 8e12 stars -> ~80 gold. Shop prices unchanged (stars). `RProfileExtras` star label uses gold(info.xp) so follows. Older text below is superseded.
 - Owner: "كل مليار يتحول لعملة ذهبية". `RDragonLevel.STARS_PER_GOLD` 1000 -> 1,000,000,000 (stars = 1 per 1000 XP; star balance = stars % 1e9). With the restored 8e18 XP that is ~8e15 stars -> ~8 million gold coins (NOT the 10-100 I first guessed; for fewer, raise the constant). Comments elsewhere still say "1000 stars". Untested.
