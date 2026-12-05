@@ -11,7 +11,8 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
-### NEWEST-230 — XP repair (Claude, 5 Dec)
+### NEWEST-230 — XP repair, target changed to 8e18 (Claude, 5 Dec)
+- UPDATE: owner chose to get ~8 quintillion back ("سيب الاكس بي يرجع 8 كوانتليون، وبعد كده يتنقص منه لحد ما يوصل لعملة ذهبية، وبعد كده نشوف"). Target is now `RESTORE_XP = 8e18` (Long max 9.22e18; the x100 cap keeps it from overflowing soon), flag `r_xp_repaired_1205b`. Next (not done, rate unknown): how XP is spent down into gold coins; gold/star formulas are unchanged, so with 8e18 XP he sees huge gold-coin counts until that is defined.
 - Owner screenshot: LV.1, XP -5,188,148,145,109,339,456 (the exploded bonus overflowed Long to negative). `RDragonLevel.repairIfBroken(prefs, chapters, readMs)`: ONE time (pref `r_xp_repaired_1205`), if bonus<0 or total<0 or total>20M, bonus := 10,994,782 - (chapters*10 + hours*40), so total = 10,994,782 (his last good value; he had said "under 11 million"). Called before the XP rebuild in `RMascotView` (stats check) and `RDragonLevelController`. Stars/gold follow from total; `rGoldSpent`/`rGoldCoinsSpent` untouched. Untested (CI only).
 
 ### NEWEST-229 — What's New list sorted by mark (Claude, 5 Dec)
