@@ -20,7 +20,7 @@ import kotlin.math.min
  * The hood is found from the alpha of the frame itself (widest opaque run near the top), so it works for every frame that looks at the viewer.
  */
 object RAccessories {
-    enum class Slot { HAT, EYES, NECK, BEHIND }
+    enum class Slot { HAT, EYES, NECK, BEHIND, HALO, WINGS, SHOULDERS }
 
     /** [width] relative to the hood width, [top] = where the item's TOP edge (or bottom edge when [fromBottom]) lies, in hood widths below the hood top. */
     class Spec(val file: String, val slot: Slot, val width: Float, val y: Float, val fromBottom: Boolean = false, val dx: Float = 0f)
@@ -40,6 +40,19 @@ object RAccessories {
         "cobra_beads" to Spec("r_acc_beads", Slot.NECK, 0.52f, 0.60f),
         "cobra_bowtie" to Spec("r_acc_bowtie", Slot.NECK, 0.30f, 0.62f),
         "cobra_cape" to Spec("r_acc_cape", Slot.BEHIND, 1.38f, 0.55f),
+        // owner 5 Dec: premium items (gold coins); numbers measured by branding/tools/make_premium_overlays_2026_12_05.py (shoulders set by hand)
+        "cobra_g_crown" to Spec("r_acc_g_crown", Slot.HAT, 0.71f, 0.23f, true),
+        "cobra_g_dragonhorn" to Spec("r_acc_g_dragonhorn", Slot.HAT, 0.92f, 0.36f, true),
+        "cobra_g_wizard" to Spec("r_acc_g_wizard", Slot.HAT, 1.23f, 0.28f, true),
+        "cobra_g_kabuto" to Spec("r_acc_g_kabuto", Slot.HAT, 1.13f, 0.71f, true),
+        "cobra_g_pharaoh" to Spec("r_acc_g_pharaoh", Slot.HAT, 1.14f, 0.85f, true),
+        "cobra_g_halo" to Spec("r_acc_g_halo", Slot.HALO, 0.67f, -0.04f, true),
+        "cobra_g_wings" to Spec("r_acc_g_wings", Slot.WINGS, 1.61f, 0.40f),
+        "cobra_g_royalcape" to Spec("r_acc_g_royalcape", Slot.BEHIND, 1.36f, -0.06f),
+        "cobra_g_monocle" to Spec("r_acc_g_gmonocle", Slot.EYES, 0.38f, 0.20f, dx = 0.19f),
+        "cobra_g_glasses" to Spec("r_acc_g_goldglasses", Slot.EYES, 0.68f, 0.22f),
+        "cobra_g_necklace" to Spec("r_acc_g_necklace", Slot.NECK, 0.87f, 0.37f),
+        "cobra_g_shoulders" to Spec("r_acc_g_shoulders", Slot.SHOULDERS, 0.95f, 0.66f),
     )
 
     /** frames that are NOT a front view of the dragon (night cap, sleeping, back/side, hanging by one hand, icons): no accessories there */
@@ -125,7 +138,7 @@ object RAccessories {
             val left = cx + s.dx * hw - iw / 2f
             val ty = hoodTop + s.y * hw
             val r = if (s.fromBottom) RectF(left, ty - ih, left + iw, ty) else RectF(left, ty, left + iw, ty + ih)
-            placed += Placed(b, r, s.slot == Slot.BEHIND)
+            placed += Placed(b, r, s.slot == Slot.BEHIND || s.slot == Slot.WINGS)
         }
         if (placed.isEmpty()) return null
         // everything must fit in the same picture: when an item sticks out (tall hat), the whole dragon + items is scaled down a little, bottom-centred

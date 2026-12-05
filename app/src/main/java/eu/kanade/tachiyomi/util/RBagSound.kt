@@ -30,6 +30,7 @@ object RBagSound {
     fun close(context: Context) = play(context, false)
 
     private fun play(context: Context, open: Boolean) {
+        if (RXp.hammerSilent()) return
         val app = context.applicationContext
         if (!runCatching { Injekt.get<PreferencesHelper>().rMascotSound().get() }.getOrDefault(false)) return
         val audio = app.getSystemService(Context.AUDIO_SERVICE) as? AudioManager

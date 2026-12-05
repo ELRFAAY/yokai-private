@@ -27,7 +27,11 @@ object RXp {
     @Volatile var onGain: ((Long, Long) -> Unit)? = null
 
     /** A short retro "coin" sound (two square-wave notes), synthesized, no sound file needed. */
+    /** Hammer mode (reader menu): no sound at all and no XP counter while reading (owner 5 Dec). */
+    fun hammerSilent(): Boolean = runCatching { Injekt.get<PreferencesHelper>().rHammerMode().get() }.getOrDefault(false)
+
     fun playCoin() {
+        if (hammerSilent()) return
         try {
             val rate = 22050
             fun tone(freq: Double, ms: Int): ShortArray {

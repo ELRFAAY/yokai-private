@@ -358,6 +358,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun rGoldCoinsSpent() = preferenceStore.getLong("r_gold2_spent", 0L) // GOLD coins (made from stars, 1000 stars = 1) spent in the shop
     fun rDragonXpBonus() = preferenceStore.getInt("r_dragon_xp_bonus", 0)
     fun rXpCounter() = preferenceStore.getBoolean("r_xp_counter", true)
+    fun rXpCounterMini() = preferenceStore.getBoolean("r_xp_counter_mini", false) // owner 5 Dec: tap the reader XP counter = shrinks to a small dot of its colour
     fun rHammerMode() = preferenceStore.getBoolean("r_hammer_mode", false)
     fun rFridayFrames() = preferenceStore.getBoolean("r_friday_frames", true) // step 6: the new animated Friday outfit (no beads); off = the old r_sg0 outfit
     fun rReactions() = preferenceStore.getBoolean("r_reactions", true) // step 7: the small dragon's reaction stickers

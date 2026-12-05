@@ -17,7 +17,7 @@ object RShop {
         COUNTER("🪙 ثيمات عداد القراءة"),
     }
 
-    data class Item(val id: String, val group: Group, val name: String, val desc: String, val price: Long, val color: Int = 0, val pic: String = "")
+    data class Item(val id: String, val group: Group, val name: String, val desc: String, val price: Long, val color: Int = 0, val pic: String = "", val gold: Boolean = false)
 
     val items = listOf(
         Item("boost", Group.BOOST, "مضاعف XP ساعة", "بيروح الشنطة. فعّله من كارت نهاية الفصل (اضغط على التنين) وكل XP في الساعة بعدها يتضاعف ×2.", 3),
@@ -41,6 +41,23 @@ object RShop {
         Item("cobra_bowtie", Group.COBRA, "ببيونة صفرا", "ببيونة صفرا على الرقبة.", 8, pic = "r_cobra_acc_bowtie"),
         Item("cobra_cap", Group.COBRA, "طاقية بيضا", "طاقية صلاة بيضا على راس الكوبرا.", 8, pic = "r_cobra_acc_cap"),
         Item("cobra_beads", Group.COBRA, "سبحة", "سبحة خشب حوالين رقبة الكوبرا.", 8, pic = "r_cobra_acc_beads"),
+        // owner 5 Dec: PREMIUM items, priced in GOLD coins (made from 1000 stars each)
+        Item("cobra_g_crown", Group.COBRA, "تاج ذهبي ملكي", "تاج ذهب بجواهر حمرا.", 3, pic = "r_cobra_acc_crown", gold = true),
+        Item("cobra_g_dragonhorn", Group.COBRA, "قرون التنين الذهب", "غطا راس بقرون تنين ذهب.", 3, pic = "r_cobra_acc_dragonhorn", gold = true),
+        Item("cobra_g_wizard", Group.COBRA, "قبعة الساحر", "قبعة ساحر أخضر وذهبي.", 3, pic = "r_cobra_acc_wizard", gold = true),
+        Item("cobra_g_kabuto", Group.COBRA, "خوذة الساموراي", "خوذة ساموراي بتاج ذهب.", 3, pic = "r_cobra_acc_kabuto", gold = true),
+        Item("cobra_g_halo", Group.COBRA, "هالة الملاك", "حلقة ذهب فوق الراس.", 3, pic = "r_cobra_acc_halo", gold = true),
+        Item("cobra_g_wings", Group.COBRA, "جناحات ذهبية", "جناحين تنين ذهب على الضهر.", 3, pic = "r_cobra_acc_wings", gold = true),
+        Item("cobra_g_royalcape", Group.COBRA, "كاب ملكي", "كاب أحمر بحواف ذهب.", 3, pic = "r_cobra_acc_royalcape", gold = true),
+        Item("cobra_g_monocle", Group.COBRA, "مونوكل ذهب", "مونوكل بإطار ذهب وسلسلة.", 3, pic = "r_cobra_acc_gmonocle", gold = true),
+        Item("cobra_g_necklace", Group.COBRA, "عقد النجمة", "عقد ذهب بنجمة زرقا.", 3, pic = "r_cobra_acc_necklace", gold = true),
+        Item("cobra_g_shoulders", Group.COBRA, "دروع الكتف", "دروع كتف ذهب.", 3, pic = "r_cobra_acc_shoulders", gold = true),
+        Item("cobra_g_glasses", Group.COBRA, "نضارة ذهب", "نضارة مدورة بإطار ذهب.", 3, pic = "r_cobra_acc_goldglasses", gold = true),
+        Item("cobra_g_pharaoh", Group.COBRA, "تاج الفرعون", "غطا راس فرعوني ذهب وأزرق.", 3, pic = "r_cobra_acc_pharaoh", gold = true),
+        Item("ctr_pic_gold", Group.COUNTER, "عداد ذهبي مرصّع", "إطار ذهب بجواهر لعداد الـXP.", 3, color = 0xFFFFC53D.toInt(), pic = "r_ctrf_gold", gold = true),
+        Item("ctr_pic_violet", Group.COUNTER, "عداد بنفسجي بالنجوم", "إطار بنفسجي بنجوم لعداد الـXP.", 3, color = 0xFFB388FF.toInt(), pic = "r_ctrf_violet", gold = true),
+        Item("ctr_pic_ruby", Group.COUNTER, "عداد أحمر ملكي", "إطار أحمر بحواف ذهب لعداد الـXP.", 3, color = 0xFFE53935.toInt(), pic = "r_ctrf_ruby", gold = true),
+        Item("ctr_pic_blue", Group.COUNTER, "عداد التنين الأزرق", "إطار أزرق برأس تنين ذهب لعداد الـXP.", 3, color = 0xFF3F7FD6.toInt(), pic = "r_ctrf_blue", gold = true),
         Item("title_night", Group.TITLE, "قارئ الليل", "لقب يظهر تحت المستوى.", 6),
         Item("title_hunter", Group.TITLE, "صائد الشباتر", "لقب يظهر تحت المستوى.", 6),
         Item("title_legend", Group.TITLE, "تنين الأسطورة", "لقب يظهر تحت المستوى.", 6),
@@ -54,6 +71,12 @@ object RShop {
     fun item(id: String) = items.firstOrNull { it.id == id }
 
     fun balance(prefs: PreferencesHelper) = RDragonLevel.goldBalance(prefs)
+
+    /** The balance an item is paid from: gold coins for premium items, stars for the rest. */
+    fun balanceFor(prefs: PreferencesHelper, it: Item) = if (it.gold) RDragonLevel.goldCoinBalance(prefs) else balance(prefs)
+
+    /** Equipped item of a group (counter themes use it for the picture frame). */
+    fun equippedItem(prefs: PreferencesHelper, g: Group): Item? = item(equipPref(prefs, g).get())
 
     fun owned(prefs: PreferencesHelper, id: String) = id in prefs.rShopOwned().get()
 
@@ -100,8 +123,9 @@ object RShop {
         if (it.group != Group.BOOST && owned(prefs, it.id)) return "عندك ده بالفعل"
         if (it.id == "fav" && prefs.rExtraFav().get() >= MAX_FAV_PACKS) return "وصلت للحد الأقصى"
         if (it.id == "reroll" && RChest.available(prefs)) return "صندوق النهارده لسه مقفول، افتحه الأول"
-        if (balance(prefs) < it.price) return "نجومك مش كفاية (محتاج ${it.price})"
-        prefs.rGoldSpent().set(prefs.rGoldSpent().get() + it.price)
+        if (balanceFor(prefs, it) < it.price) return if (it.gold) "عملاتك الذهبية مش كفاية (محتاج ${it.price})" else "نجومك مش كفاية (محتاج ${it.price})"
+        if (it.gold) prefs.rGoldCoinsSpent().set(prefs.rGoldCoinsSpent().get() + it.price)
+        else prefs.rGoldSpent().set(prefs.rGoldSpent().get() + it.price)
         when (it.id) {
             "boost" -> prefs.rBoostStock().set(prefs.rBoostStock().get() + 1) // goes to the bag; switched on from the chapter card (tap the dragon)
             "shield" -> prefs.rComboShields().set(prefs.rComboShields().get() + 1)

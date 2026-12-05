@@ -30,6 +30,7 @@ object RTalkSound {
     private val rates = floatArrayOf(1.0f, 1.18f, 0.9f, 1.32f, 1.08f)
 
     fun talk(context: Context, text: String) {
+        if (RXp.hammerSilent()) return
         val app = context.applicationContext
         if (!runCatching { Injekt.get<PreferencesHelper>().rMascotSound().get() }.getOrDefault(false)) return
         val audio = app.getSystemService(Context.AUDIO_SERVICE) as? AudioManager

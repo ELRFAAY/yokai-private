@@ -39,6 +39,9 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
     private val icon = ImageView(activity)
     private val label = TextView(activity)
     private val handler = Handler(Looper.getMainLooper())
+    private val dot = android.view.View(activity)
+    private var mini = runCatching { uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>().rXpCounterMini().get() }.getOrDefault(false)
+    private var downX = 0f
     private var frame = 0
     private var spinning = false
     private var lastX = 0f
@@ -75,6 +78,19 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
             )
             setStroke((if (theme != 0) 2.2f else 1.2f).times(density).toInt(), if (theme != 0) theme else 0x884ADE80.toInt())
         }
+        // owner 5 Dec: a bought picture frame (r_ctrf_*) replaces the plain pill background (stretched to the pill)
+        run {
+            val eq = eu.kanade.tachiyomi.util.RShop.equippedItem(
+                uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>(),
+                eu.kanade.tachiyomi.util.RShop.Group.COUNTER,
+            )
+            val pid = eq?.pic?.takeIf { it.startsWith("r_ctrf_") }?.let { resources.getIdentifier(it, "drawable", activity.packageName) } ?: 0
+            if (pid != 0) {
+                pill.background = androidx.core.content.ContextCompat.getDrawable(activity, pid)
+                val big = eq?.pic == "r_ctrf_blue"
+                pill.setPadding(((if (big) 30 else 16) * density).toInt(), (7 * density).toInt(), (22 * density).toInt(), (7 * density).toInt())
+            }
+        }
         addView(pill, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // gold coins bar under the XP bar
         coinPill.orientation = HORIZONTAL
@@ -104,6 +120,22 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
         label.textDirection = TEXT_DIRECTION_LTR
         label.setPadding((4 * density).toInt(), 0, 0, 0)
         pill.addView(label)
+        // owner 5 Dec: tap the counter = it shrinks to a small dot of its colour (no numbers); tap the dot = back
+        run {
+            val theme = eu.kanade.tachiyomi.util.RShop.equippedColor(
+                uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>(),
+                eu.kanade.tachiyomi.util.RShop.Group.COUNTER,
+            )
+            dot.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (theme != 0) theme else 0xFF4ADE80.toInt())
+                setStroke((1.5f * density).toInt(), 0xCCFFFFFF.toInt())
+            }
+            addView(dot, 0, LayoutParams((22 * density).toInt(), (22 * density).toInt()))
+            applyMini()
+            setOnClickListener { toggleMini() }
+            dot.setOnClickListener { toggleMini() }
+        }
         visibility = GONE
         alpha = 0f
         // the badge follows a finger drag sideways (a spin with the finger)
@@ -111,6 +143,7 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     lastX = e.rawX
+                    downX = e.rawX
                     spinning = false
                     handler.removeCallbacks(hide)
                     true
@@ -125,6 +158,7 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (e.actionMasked == MotionEvent.ACTION_UP && kotlin.math.abs(e.rawX - downX) < 8 * density) { toggleMini(); return@setOnTouchListener true }
                     spinning = true
                     handler.post(spin)
                     handler.postDelayed(hide, 2500L)
@@ -146,16 +180,38 @@ class RXpCounterView(private val activity: Activity) : LinearLayout(activity) {
         elevation = 12 * density
     }
 
+    private fun applyMini() {
+        dot.visibility = if (mini) VISIBLE else GONE
+        pill.visibility = if (mini) GONE else VISIBLE
+        coinPill.visibility = if (mini) GONE else VISIBLE
+    }
+
+    private fun toggleMini() {
+        mini = !mini
+        runCatching { uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>().rXpCounterMini().set(mini) }
+        applyMini()
+        handler.removeCallbacks(hide)
+        handler.postDelayed(hide, 3200L)
+    }
+
     private fun fmt(v: Long) = eu.kanade.tachiyomi.util.RDragonLevel.full(v) + " XP"
 
     /** [total] = xp after the gain. */
     fun showGain(total: Long, gain: Long) {
+        // hammer mode: nothing is shown and nothing plays while reading
+        if (RXp.hammerSilent()) return
         handler.removeCallbacks(hide)
         label.text = fmt(total - gain)
         val prefs = uy.kohesive.injekt.Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>()
         coinLabel.text = eu.kanade.tachiyomi.util.RDragonLevel.full(eu.kanade.tachiyomi.util.RDragonLevel.starBalance(prefs)) + " نجمة"
         visibility = VISIBLE
         animate().alpha(1f).setDuration(200L).start()
+        if (mini) {
+            // collapsed: only the coloured dot, no flying badge, no numbers
+            RXp.playCoin()
+            handler.postDelayed(hide, 3200L)
+            return
+        }
         spinning = true
         handler.removeCallbacks(spin)
         handler.post(spin)

@@ -148,21 +148,21 @@ object RShopView {
                         setOnClickListener { _ -> RShop.toggleEquip(prefs, it); refresh() }
                     }
                     else -> {
-                        val missing = it.price - RShop.balance(prefs)
+                        val missing = it.price - RShop.balanceFor(prefs, it)
                         text = "${it.price}"
-                        icon = RXpBadge.star(ctx)
+                        icon = if (it.gold) RXpBadge.coin(ctx) else RXpBadge.star(ctx)
                         iconTint = null
                         iconSize = dp(ctx, 20f)
                         if (missing > 0) {
                             // not enough coins: the button is dimmed and says how many are missing
                             alpha = 0.55f
-                            setOnClickListener { _ -> Toast.makeText(ctx, "ناقصك $missing نجمة", Toast.LENGTH_SHORT).show() }
+                            setOnClickListener { _ -> Toast.makeText(ctx, "ناقصك $missing ${if (it.gold) "عملة ذهبية" else "نجمة"}", Toast.LENGTH_SHORT).show() }
                         } else {
                             // ask first, so a stray tap never spends coins
                             setOnClickListener { _ ->
                                 com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
                                     .setTitle(it.name)
-                                    .setMessage("هتدفع ${it.price} نجمة، ويفضل معاك ${RDragonLevel.full(RShop.balance(prefs) - it.price)}. تكمّل؟")
+                                    .setMessage("هتدفع ${it.price} ${if (it.gold) "عملة ذهبية" else "نجمة"}، ويفضل معاك ${RDragonLevel.full(RShop.balanceFor(prefs, it) - it.price)}. تكمّل؟")
                                     .setPositiveButton("اشتري") { _, _ ->
                                         Toast.makeText(ctx, RShop.buy(prefs, it), Toast.LENGTH_SHORT).show()
                                         refresh()
