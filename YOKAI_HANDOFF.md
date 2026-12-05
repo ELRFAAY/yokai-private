@@ -11,6 +11,9 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-229 — What's New list sorted by mark (Claude, 5 Dec)
+- `RWhatsNewActivity`: sections are now by the owner's mark, not by the static `old` flag: untried (⬜) on top, then rejected (❌), then accepted (✅); inside each group the list order (newest first) is kept. Order is read once at screen open (`startMarks`) so rows do not jump while tapping. `RWhatsNew.report` (share text) still uses `old`. Untested (CI only).
+
 ### NEWEST-228 — PDF export: all banners, real shape (Claude, 5 Dec)
 - `buildPdf`: first banner's height follows its aspect (110..300 pt, mild crop only for extreme shapes); every extra banner (`moreBanners`) is added whole under the manga name via `image()`. Untested (CI build only).
 

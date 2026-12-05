@@ -58,6 +58,7 @@ class RWhatsNewActivity : AppCompatActivity() {
         val sp = getSharedPreferences("r_whatsnew", Context.MODE_PRIVATE)
         setContent {
             val marks = remember { mutableStateMapOf<String, Int>().apply { RWhatsNew.items.forEach { put(it.id, sp.getInt(it.id, 0)) } } }
+            val startMarks = remember { RWhatsNew.items.associate { it.id to sp.getInt(it.id, 0) } }
             val notes = remember { mutableStateMapOf<String, String>().apply { RWhatsNew.items.forEach { put(it.id, sp.getString("note_" + it.id, "") ?: "") } } }
             var noteFor by remember { mutableStateOf<RWhatsNew.Item?>(null) }
             YokaiTheme {
@@ -76,61 +77,43 @@ class RWhatsNewActivity : AppCompatActivity() {
                         }
                         HorizontalDivider()
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            val newOnes = RWhatsNew.items.filter { !it.old }
-                            val oldOnes = RWhatsNew.items.filter { it.old }
-                            item(key = "h_new") { SectionHeader("جديد لسه ما اتجرّبش: اضغط ✅ لو اشتغل أو ❌ لو لا") }
-                            items(newOnes, key = { it.id }) { item ->
-                                val m = marks[item.id] ?: 0
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            val next = (m + 1) % 3
-                                            marks[item.id] = next
-                                            sp.edit().putInt(item.id, next).apply()
+                            // owner 5 Dec: not tried yet on TOP; tried ones below (rejected before accepted). Order is fixed when the screen opens, so a row does not jump while he taps through the marks.
+                            val untried = RWhatsNew.items.filter { (startMarks[it.id] ?: 0) == 0 }
+                            val rejected = RWhatsNew.items.filter { (startMarks[it.id] ?: 0) == 2 }
+                            val accepted = RWhatsNew.items.filter { (startMarks[it.id] ?: 0) == 1 }
+                            listOf(
+                                Triple("h_untried", "لسه ما اتجرّبش: اضغط ✅ لو اشتغل أو ❌ لو لا", untried),
+                                Triple("h_rejected", "اتجرّب واترفض ❌ (لسه فيه مشكلة)", rejected),
+                                Triple("h_accepted", "اتجرّب واتقبل ✅", accepted),
+                            ).forEach { (hk, ht, group) ->
+                                if (group.isEmpty()) return@forEach
+                                item(key = hk) { SectionHeader(ht) }
+                                items(group, key = { it.id }) { item ->
+                                    val m = marks[item.id] ?: 0
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                val next = (m + 1) % 3
+                                                marks[item.id] = next
+                                                sp.edit().putInt(item.id, next).apply()
+                                            }
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        Text(RWhatsNew.mark(m), fontSize = 26.sp)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            val note = notes[item.id].orEmpty()
+                                            if (note.isNotBlank()) Text("📝 $note", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFC107))
                                         }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.Top,
-                                ) {
-                                    Text(RWhatsNew.mark(m), fontSize = 26.sp)
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        val note = notes[item.id].orEmpty()
-                                        if (note.isNotBlank()) Text("📝 $note", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFC107))
+                                        Text("📝", fontSize = 22.sp, modifier = Modifier.clickable { noteFor = item }.padding(8.dp))
                                     }
-                                    Text("📝", fontSize = 22.sp, modifier = Modifier.clickable { noteFor = item }.padding(8.dp))
+                                    HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
                                 }
-                                HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
-                            }
-                            item(key = "h_old") { SectionHeader("قديم اتجرّب قبل كده: اتصلّح ولا لسه؟ (✅ اتصلّح · ❌ لسه فيه مشكلة)") }
-                            items(oldOnes, key = { it.id }) { item ->
-                                val m = marks[item.id] ?: 0
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            val next = (m + 1) % 3
-                                            marks[item.id] = next
-                                            sp.edit().putInt(item.id, next).apply()
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.Top,
-                                ) {
-                                    Text(RWhatsNew.mark(m), fontSize = 26.sp)
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        val note = notes[item.id].orEmpty()
-                                        if (note.isNotBlank()) Text("📝 $note", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFC107))
-                                    }
-                                    Text("📝", fontSize = 22.sp, modifier = Modifier.clickable { noteFor = item }.padding(8.dp))
-                                }
-                                HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
                             }
                         }
                     }
@@ -201,6 +184,7 @@ object RWhatsNew {
         Item("friday_outfit", "لبس الجمعة من غير سبح", "يوم الجمعة التنين بيفضل لابس لبس الجمعة الجديد في كل الحالات (كلام، رمش، إمساك، طيران) من غير ما يرجع أخضر ويرمش بشكل تاني.", false),
         Item("gold_shop", "الشوب بالعملة الذهبية", "12 إكسسوار فاخر للتنين (تاج، قرون، قبعة ساحر، خوذة ساموراي، هالة، جناحات، كاب ملكي، مونوكل، عقد النجمة، دروع كتف، نضارة، تاج فرعون) و4 إطارات لعداد الـXP، كلهم بالعملة الذهبية (3 لكل واحد). الإكسسوار بيتلبس على التنين الصغير في كل الأماكن. أوضاع الشكل والمكان اتقاسوا بالقياس، فلو حاجة مش متظبطة قولّي.", false),
         Item("counter_mini", "تصغير عداد الـXP", "في القارئ اضغط على عداد الـXP يتحول لنقطة صغيرة بلونه من غير أرقام، واضغط على النقطة يرجع. بيفتكر اختيارك.", false),
+        Item("whatsnew_sort", "ترتيب الجديد والتجارب", "اللي لسه ما اتجرّبش بيطلع فوق، واللي اتجرّب بينزل تحت: المرفوض ❌ الأول وبعده المقبول ✅. الترتيب بيتحدّث لما تفتح الشاشة من جديد (مش وانت بتعلّم).", false),
         Item("pdf_banners", "كل البانرات في الـPDF", "تصدير الـPDF بيحط كل البانرات كاملة بشكلها الحقيقي (الأول فوق والباقي تحت الاسم) من غير ما يتقص منهم حاجة. وكمان شلنا إذن تعديل إعدادات النظام (سطوع الموبايل كله) بسبب حظر جوجل بلاي بروتكت.", false),
         Item("hammer_silent", "وضع المطرقة صامت", "وانت في وضع المطرقة: مفيش أي صوت (XP ولا التنين ولا الحقيبة)، ومفيش عداد XP وانت بتقرا. التنين بيظهر بين الفصول بس، ولو اتكلم بيتكلم من غير صوت.", false),
         Item("star_gold", "النجمة الزرقاء والعملة الذهبية", "النجمة الزرقاء بقت العملة (واحدة لكل 1000 XP) وبتتصرف في الشوب. كل 1000 نجمة بتتحول لعملة ذهبية وبتطلع من رصيد النجوم، فرقم النجوم عمره ما بيعدّي 999. الـXP والمستوى مبيتخصموش. شكل الرقمين في كارت المستوى وعداد القراءة والشوب. مفيش حاجة في الشوب بالعملة الذهبية لسه.", false),
