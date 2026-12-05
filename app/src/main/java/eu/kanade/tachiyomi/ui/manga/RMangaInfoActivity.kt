@@ -690,8 +690,9 @@ private fun buildPdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: L
 
     // ---- page 1: banner, round cover picture on its bottom edge, the manga name
     newPage()
-    val bannerH = 190f
     val bannerBmp = info.banner.takeIf { it.isNotBlank() }?.let { decodeScaled(File(dir, it), 1400) }
+    // owner 5 Dec: the banner keeps its real shape (height follows its aspect; only extreme shapes get a mild crop)
+    val bannerH = bannerBmp?.let { (pageW.toFloat() * it.height / it.width).coerceIn(110f, 300f) } ?: 190f
     val bannerRect = android.graphics.RectF(0f, 0f, pageW.toFloat(), bannerH)
     if (bannerBmp != null) {
         drawCrop(cv(), bannerBmp, bannerRect, picPaint)
@@ -717,6 +718,8 @@ private fun buildPdf(dir: File, title: String, info: RMangaInfo.Info, chNotes: L
     y = cy + radius + 16f
     text(title, 22f, true, 0xFF000000.toInt(), center = true)
     y += 6f
+    // the other banners, each whole
+    info.moreBanners.forEach { n -> if (n.isNotBlank()) image(File(dir, n), 320f) }
 
     // ---- the information
     val entries = info.entries.sortedByDescending { it.pinned }

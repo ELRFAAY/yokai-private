@@ -11,6 +11,9 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-228 — PDF export: all banners, real shape (Claude, 5 Dec)
+- `buildPdf`: first banner's height follows its aspect (110..300 pt, mild crop only for extreme shapes); every extra banner (`moreBanners`) is added whole under the manga name via `image()`. Untested (CI build only).
+
 ### NEWEST-227 — Google Play Protect "harmful app blocked": removed WRITE_SETTINGS (Claude, 5 Dec)
 - Owner screenshot: Play Protect dialog "تم حظر تطبيق ضار" on installing the Yokai APK (said: never again). Cause not provable from here; the only risky permission WE added (all others are upstream Mihon/Yokai) is `WRITE_SETTINGS` (system-wide brightness, NEWEST-101). Removed it from the manifest, removed the system-brightness code in `ReaderActivity` and the settings switch. Brightness is window-only again. Signing key unchanged (needed so builds update each other).
 - If it still blocks: the next suspects are `UPDATE_PACKAGES_WITHOUT_USER_ACTION` / `REQUEST_DELETE_PACKAGES` / `QUERY_ALL_PACKAGES` (extension manager, upstream). Tell me and I remove them too.
