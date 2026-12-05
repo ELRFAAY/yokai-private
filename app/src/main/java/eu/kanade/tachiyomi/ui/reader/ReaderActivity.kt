@@ -2928,36 +2928,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
             }
 
-            // R: the slider can change the WHOLE phone's brightness (system setting) instead of only this window
-            var finalBrightness = readerBrightness
-            if (preferences.rSystemBrightness().get() && value != 0) {
-                if (android.provider.Settings.System.canWrite(this@ReaderActivity)) {
-                    runCatching {
-                        val cr = contentResolver
-                        android.provider.Settings.System.putInt(
-                            cr,
-                            android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE,
-                            android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
-                        )
-                        android.provider.Settings.System.putInt(cr, android.provider.Settings.System.SCREEN_BRIGHTNESS, (if (value > 0) value * 255 / 100 else 1).coerceIn(1, 255))
-                        // keep the window value too (1.0 = the screen's real maximum, even when the system slider range is smaller)
-                    }
-                } else if (!rAskedWriteSettings) {
-                    rAskedWriteSettings = true
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this@ReaderActivity)
-                        .setTitle("سطوع الموبايل كله")
-                        .setMessage("عشان السطوع يتغيّر في الموبايل كله مش في البرنامج بس، لازم تسمح للبرنامج بتعديل إعدادات النظام. هتفتح لك شاشة الإذن.")
-                        .setPositiveButton("اسمح") { _, _ ->
-                            runCatching {
-                                startActivity(
-                                    Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName")),
-                                )
-                            }
-                        }
-                        .setNegativeButton("لا، في البرنامج بس", null)
-                        .show()
-                }
-            }
+            // R: brightness is window-only now (the system-wide WRITE_SETTINGS permission made Play Protect block the app)
+            val finalBrightness = readerBrightness
             window.attributes = window.attributes.apply { screenBrightness = finalBrightness }
 
             // Set black overlay visibility.
