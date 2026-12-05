@@ -67,7 +67,7 @@ class RGoldXpRow(context: Context, xp: Long, textColor: Int, small: Boolean = fa
         val prefs = Injekt.get<eu.kanade.tachiyomi.data.preference.PreferencesHelper>()
         val stars = RDragonLevel.starBalance(prefs)
         val goldCoins = RDragonLevel.goldCoinBalance(prefs)
-        val toNext = 1000L - xp % 1000L
+        val toNext = RDragonLevel.XP_PER_STAR - xp % RDragonLevel.XP_PER_STAR
         addView(
             line(RXpBadge.star(context), "${RDragonLevel.full(stars)} نجمة", 0xAA4FC3F7.toInt()),
             LayoutParams(if (small) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (5 * d).toInt() },
