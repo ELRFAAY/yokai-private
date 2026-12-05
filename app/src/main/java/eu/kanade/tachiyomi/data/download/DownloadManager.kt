@@ -128,6 +128,10 @@ class DownloadManager(
 
     fun isPaused() = !downloader.isRunning
 
+    fun isSourcePaused(id: Long) = downloader.isSourcePaused(id)
+
+    fun toggleSourcePause(id: Long) = downloader.toggleSourcePause(id)
+
     fun hasQueue() = queueState.value.isNotEmpty()
 
     /**

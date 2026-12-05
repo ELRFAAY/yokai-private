@@ -23,6 +23,16 @@
             tools:text="Title" />
 
         <ImageView
+            android:id="@+id/pause_source"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:padding="8dp"
+            android:contentDescription="@null"
+            app:tint="?attr/colorOnBackground"
+            app:srcCompat="@drawable/ic_pause_24dp" />
+
+        <ImageView
             android:id="@+id/reorder"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

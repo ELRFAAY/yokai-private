@@ -11,6 +11,9 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-234 — downloads: pause/resume per source (Claude, 5 Dec)
+Owner: pause one source so it stops downloading until he resumes it. `Downloader`: `pausedSources` flow, `toggleSourcePause`, paused sources skipped in the job loop (queue kept); `DownloadManager` passthroughs; download header card got a ⏸/▶ button (`pause_source` in `download_header.xml`, `DownloadHeaderHolder`). In-memory only (resets on app restart). NOT built yet.
+
 ### NEWEST-233 — linked info text (+ its picture) shown on the picture pin (Claude, 5 Dec)
 - UPDATE: owner asked that BOTH pictures show, joined by a black strip: `Node.captionPic` = first picture of the first tied entry that has one; the strip is now a Row (34 dp thumb + text) on screen, same in `renderBoard`.
 - Owner: when a picture is tied to an information entry, both should show on the board OR the words on the picture; I chose the words ON the picture (the entry is already its own pin with the string). `buildNodes`: `Node.caption` = titles+text of the entries tied by a link to a picture/map (max 2); the board draws a translucent black strip with it at the bottom of the pin (3 lines max); `renderBoard` (PDF) draws the same. Entry pins unchanged. Untested (CI only).

@@ -98,6 +98,19 @@ class Downloader(
      */
     private val notifier by lazy { DownloadNotifier(context) }
 
+    /** sources the owner paused one by one (owner 5 Dec): their chapters stay in the queue but are skipped until resumed */
+    private val _pausedSources = MutableStateFlow<Set<Long>>(emptySet())
+    val pausedSources = _pausedSources.asStateFlow()
+
+    fun isSourcePaused(id: Long) = id in _pausedSources.value
+
+    fun toggleSourcePause(id: Long) {
+        val nowPaused = id !in _pausedSources.value
+        _pausedSources.update { if (nowPaused) it + id else it - id }
+        if (nowPaused) queueState.value.filter { it.source.id == id && it.status == Download.State.DOWNLOADING }.forEach { it.status = Download.State.QUEUE }
+        if (!nowPaused && !isPaused) start()
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var downloaderJob: Job? = null
 
@@ -189,7 +202,7 @@ class Downloader(
         if (isRunning) return
 
         downloaderJob = scope.launch {
-            val activeDownloadsFlow = queueState.transformLatest { queue ->
+            val activeDownloadsFlow = combine(queueState, _pausedSources) { q, p -> q to p }.transformLatest { (queue, pausedIds) ->
                 while (true) {
                     val activeDownloads = queue.asSequence()
                         // Ignore completed downloads, leave them in the queue
@@ -197,6 +210,7 @@ class Downloader(
                             val statusValue = it.status.value
                             Download.State.NOT_DOWNLOADED.value <= statusValue && statusValue <= Download.State.DOWNLOADING.value
                         }
+                        .filter { it.source.id !in pausedIds }
                         .groupBy { it.source }
                         .toList()
                         // Concurrently download from 5 different sources
@@ -670,7 +684,7 @@ class Downloader(
      * Returns true if all the queued downloads are in DOWNLOADED or ERROR state.
      */
     private fun areAllDownloadsFinished(): Boolean {
-        return queueState.value.none { it.status <= Download.State.DOWNLOADING }
+        return queueState.value.none { it.status <= Download.State.DOWNLOADING && it.source.id !in _pausedSources.value }
     }
 
     private fun addAllToQueue(downloads: List<Download>) {
