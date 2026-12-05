@@ -20,8 +20,17 @@ object RDragonLevel {
     )
 
     /** History base + the combo bonus collected since the multiplier exists (`r_dragon_xp_bonus`). */
+    /** owner 5 Dec: XP can never be negative and never overflow: every sum is clamped to 0..[MAX_XP]. */
+    const val MAX_XP = 9_000_000_000_000_000_000L
+    fun safeAdd(a: Long, b: Long): Long {
+        val r = a + b
+        // overflow check (signs of a and b equal but r differs) or out of range
+        if ((a > 0 && b > 0 && r < 0) || (a < 0 && b < 0 && r >= 0)) return if (a > 0) MAX_XP else 0L
+        return r.coerceIn(0L, MAX_XP)
+    }
+
     fun xp(chapters: Int, readMs: Long, bonus: Long = 0L): Long =
-        chapters.toLong() * XP_PER_CHAPTER + readMs * XP_PER_HOUR / 3_600_000L + bonus
+        safeAdd(safeAdd(chapters.toLong() * XP_PER_CHAPTER, readMs * XP_PER_HOUR / 3_600_000L), bonus.coerceIn(0L, MAX_XP))
 
     class Info(val level: Int, val xp: Long, val levelStart: Long, val nextAt: Long?, val extra: Int = 0) {
         /** The level the owner sees: [level] stops at 12 (the last picture), [extra] are the endless levels after it. */
@@ -62,22 +71,22 @@ object RDragonLevel {
     fun repairIfBroken(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper, chapters: Int, readMs: Long) {
         if (prefs.rXpRepaired().get()) return
         val bonus = bonusXp(prefs)
-        val total = xp(chapters, readMs, 0L) + bonus
+        val total = safeAdd(xp(chapters, readMs, 0L), bonus.coerceAtLeast(0L))
         if (bonus < 0L || total < 0L || total > 9_000_000_000_000_000_000L) {
             prefs.rDragonXpBonusL().set((RESTORE_XP - xp(chapters, readMs, 0L)).coerceAtLeast(0L))
         }
         prefs.rXpRepaired().set(true)
     }
 
-    fun totalXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long { migrate(prefs); return prefs.rDragonXpL().get() }
+    fun totalXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long { migrate(prefs); return prefs.rDragonXpL().get().coerceIn(0L, MAX_XP) }
     fun bonusXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long { migrate(prefs); return prefs.rDragonXpBonusL().get() }
-    fun setTotalXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper, v: Long) { prefs.rDragonXpL().set(v) }
+    fun setTotalXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper, v: Long) { prefs.rDragonXpL().set(v.coerceIn(0L, MAX_XP)) }
 
     /** Adds [gain] to the total and [extra] (the part beyond the plain chapter XP) to the bonus. */
     fun addXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper, gain: Long, extra: Long = gain) {
         migrate(prefs)
-        prefs.rDragonXpBonusL().set(prefs.rDragonXpBonusL().get() + extra)
-        prefs.rDragonXpL().set(prefs.rDragonXpL().get() + gain)
+        prefs.rDragonXpBonusL().set(safeAdd(prefs.rDragonXpBonusL().get(), extra))
+        prefs.rDragonXpL().set(safeAdd(prefs.rDragonXpL().get(), gain))
     }
 
     /** Gold COINS ever earned: 1 per 1000 XP of the whole history. It is a currency (a shop comes later), not XP. */
