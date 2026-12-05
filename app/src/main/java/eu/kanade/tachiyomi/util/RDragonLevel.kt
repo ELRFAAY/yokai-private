@@ -95,7 +95,7 @@ object RDragonLevel {
     // owner 5 Dec: the old "coin" is now the BLUE STAR (1 per 1000 XP, spent in the shop). Every 1000 stars turn into 1 GOLD coin and LEAVE the star
     // balance, so the star number never gets huge. Derived (nothing extra is stored), so it heals itself when the XP is corrected. The level still
     // comes from the lifetime XP, which is never spent.
-    const val STARS_PER_GOLD = 1000L
+    const val STARS_PER_GOLD = 1_000_000_000L
 
     /** Stars earned from XP minus stars spent in the shop, BEFORE the 1000-stars-to-gold step. */
     private fun starBase(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long =

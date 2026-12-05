@@ -11,6 +11,9 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-232 — gold coin = 1 billion stars (Claude, 5 Dec)
+- Owner: "كل مليار يتحول لعملة ذهبية". `RDragonLevel.STARS_PER_GOLD` 1000 -> 1,000,000,000 (stars = 1 per 1000 XP; star balance = stars % 1e9). With the restored 8e18 XP that is ~8e15 stars -> ~8 million gold coins (NOT the 10-100 I first guessed; for fewer, raise the constant). Comments elsewhere still say "1000 stars". Untested.
+
 ### NEWEST-231 — XP can never go negative (Claude, 5 Dec)
 - `RDragonLevel`: `MAX_XP = 9e18`, `safeAdd` (overflow-safe), `xp()`, `addXp`, `setTotalXp`, `totalXp`, `repairIfBroken` all clamp to 0..MAX_XP. Owner: "الرقم ما يظهرش بالسالب تاني". Untested (CI only).
 
