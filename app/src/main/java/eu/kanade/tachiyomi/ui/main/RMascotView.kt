@@ -989,6 +989,7 @@ class RMascotView(context: Context) : View(context) {
             lastStatsCheckAt = now
             Thread {
                 val d = runCatching { eu.kanade.tachiyomi.ui.more.stats.StatsPresenter().getRData() }.getOrNull() ?: return@Thread
+                eu.kanade.tachiyomi.util.RDragonLevel.repairIfBroken(prefs, d.totalChapters, d.totalReadMs)
                 eu.kanade.tachiyomi.util.RDragonLevel.setTotalXp(prefs, eu.kanade.tachiyomi.util.RDragonLevel.xp(d.totalChapters, d.totalReadMs, eu.kanade.tachiyomi.util.RDragonLevel.bonusXp(prefs)))
                 post { onStats(d.streakNow, d.weekChapters); checkEvolution() }
             }.start()

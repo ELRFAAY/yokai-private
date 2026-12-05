@@ -11,6 +11,9 @@
 ## NOW WORKING: nobody (Claude stopped 4 Dec at NEWEST-220: levels-20 code reverted, owner will send ALL level pictures first). NEWEST-216, 217 are pushed but NOT built into a green build; a build was dispatched after the revert.
 ## (old marker, finished long ago, ignore) NOW WORKING (second session, Claude, 2 Dec 23:30; board work NEWEST-200..204 written, waiting for the owner to say build): ONLY the investigation BOARD part of `RMangaInfoActivity.kt` (`InvestigationPage`): zoom/fit surface, auto-arrange, then the joint board of linked mangas. Not touching the info list / entries / colours (the other session). Owner asked for suggestions too: answered in chat.
 
+### NEWEST-230 — XP repair (Claude, 5 Dec)
+- Owner screenshot: LV.1, XP -5,188,148,145,109,339,456 (the exploded bonus overflowed Long to negative). `RDragonLevel.repairIfBroken(prefs, chapters, readMs)`: ONE time (pref `r_xp_repaired_1205`), if bonus<0 or total<0 or total>20M, bonus := 10,994,782 - (chapters*10 + hours*40), so total = 10,994,782 (his last good value; he had said "under 11 million"). Called before the XP rebuild in `RMascotView` (stats check) and `RDragonLevelController`. Stars/gold follow from total; `rGoldSpent`/`rGoldCoinsSpent` untouched. Untested (CI only).
+
 ### NEWEST-229 — What's New list sorted by mark (Claude, 5 Dec)
 - `RWhatsNewActivity`: sections are now by the owner's mark, not by the static `old` flag: untried (⬜) on top, then rejected (❌), then accepted (✅); inside each group the list order (newest first) is kept. Order is read once at screen open (`startMarks`) so rows do not jump while tapping. `RWhatsNew.report` (share text) still uses `old`. Untested (CI only).
 

@@ -97,6 +97,7 @@ class RDragonLevelController : BaseLegacyController<RDragonLevelControllerBindin
         root.addView(c)
         root.addView(dress)
         showTab(startTab)
+        RDragonLevel.repairIfBroken(prefs, d.totalChapters, d.totalReadMs)
         val xp = RDragonLevel.xp(d.totalChapters, d.totalReadMs, RDragonLevel.bonusXp(prefs))
         val info = RDragonLevel.info(xp)
         RDragonLevel.setTotalXp(prefs, xp)

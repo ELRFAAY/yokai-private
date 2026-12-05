@@ -53,6 +53,20 @@ object RDragonLevel {
         if (prefs.rDragonXpBonusL().get() == 0L) prefs.rDragonXpBonus().get().takeIf { it > 0 }?.let { prefs.rDragonXpBonusL().set(it.toLong()) }
     }
 
+    /**
+     * owner 5 Dec: the combo once exploded the stored bonus (1.7e18, then it overflowed to a NEGATIVE number). One time only: if the
+     * total (chapters + hours + bonus) is negative or absurd, the bonus is set so the total becomes his last good value, 10,994,782.
+     */
+    fun repairIfBroken(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper, chapters: Int, readMs: Long) {
+        if (prefs.rXpRepaired().get()) return
+        val bonus = bonusXp(prefs)
+        val total = xp(chapters, readMs, 0L) + bonus
+        if (bonus < 0L || total < 0L || total > 20_000_000L) {
+            prefs.rDragonXpBonusL().set((10_994_782L - xp(chapters, readMs, 0L)).coerceAtLeast(0L))
+        }
+        prefs.rXpRepaired().set(true)
+    }
+
     fun totalXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long { migrate(prefs); return prefs.rDragonXpL().get() }
     fun bonusXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper): Long { migrate(prefs); return prefs.rDragonXpBonusL().get() }
     fun setTotalXp(prefs: eu.kanade.tachiyomi.data.preference.PreferencesHelper, v: Long) { prefs.rDragonXpL().set(v) }
