@@ -99,7 +99,10 @@ class Downloader(
     private val notifier by lazy { DownloadNotifier(context) }
 
     /** sources the owner paused one by one (owner 5 Dec): their chapters stay in the queue but are skipped until resumed */
-    private val _pausedSources = MutableStateFlow<Set<Long>>(emptySet())
+    private val pausePrefs = context.getSharedPreferences("r_dl_paused_sources", Context.MODE_PRIVATE)
+    private val _pausedSources = MutableStateFlow<Set<Long>>(
+        pausePrefs.getStringSet("ids", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
+    )
     val pausedSources = _pausedSources.asStateFlow()
 
     fun isSourcePaused(id: Long) = id in _pausedSources.value
@@ -107,6 +110,7 @@ class Downloader(
     fun toggleSourcePause(id: Long) {
         val nowPaused = id !in _pausedSources.value
         _pausedSources.update { if (nowPaused) it + id else it - id }
+        pausePrefs.edit().putStringSet("ids", _pausedSources.value.map { it.toString() }.toSet()).apply() // survives closing the app
         if (nowPaused) queueState.value.filter { it.source.id == id && it.status == Download.State.DOWNLOADING }.forEach { it.status = Download.State.QUEUE }
         if (!nowPaused && !isPaused) start()
     }
